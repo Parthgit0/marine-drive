@@ -1,0 +1,5 @@
+// node tools/find.mjs "eros|anteros"           -> real positions of named things from OpenStreetMap
+// node tools/find.mjs --site 51.5007,-0.1246 60 -> footprints (with ids), heights and roads within 60 m, relative to that point (x east, z south, metres)
+import fs from 'node:fs'; import path from 'node:path'; import { ROOT } from './serve.mjs'; import { site, project } from './pack.mjs';
+const a = process.argv.slice(2); if (a[0] === '--site') { const [la, lo] = a[1].split(',').map(Number), [x, z] = project(la, lo), s = site(x, z, +(a[2] || 40)); console.log(`anchor world x=${x.toFixed(1)} z=${z.toFixed(1)}`); for (const b of s.buildings) console.log(`building ${b.id} ${b.name || ''} from ${b.from} to ${b.to} m, ${b.area} m2: ${JSON.stringify(b.ring)}`); for (const r of s.roads) console.log(`road ${r.name || ''} ${r.width} m wide: ${JSON.stringify(r.line)}`); }
+else { const re = new RegExp(a[0], 'i'); for (const f of JSON.parse(fs.readFileSync(path.join(ROOT, 'work/features.json')))) if (re.test(JSON.stringify(f))) console.log(JSON.stringify(f)); }

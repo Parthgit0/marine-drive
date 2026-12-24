@@ -1,0 +1,5 @@
+// The cut: shots in order. Each lasts a whole number of beats, so every cut falls on the music.
+import a from './01_opening.js'; import b from './02_wheelie.js'; import c from './03_westminster.js'; import d from './04_bridge.js'; import e from './05_trafalgar.js'; import e1 from './05b_google.js'; import f from './06_stpauls.js'; import f1 from './06b_cheapside.js'; import f2 from './06c_worship.js'; import f3 from './06d_broadgate.js'; import f4 from './06e_spitalfields.js'; import g from './07_mall.js'; import g1 from './07b_battersea.js'; import h from './08_towerair.js'; import i from './09_towerride.js'; import i1 from './09b_lloyds.js'; import j from './10_lanterns.js'; import k from './11_eye.js'; import l from './12_piccadilly.js'; import m from './13_soho.js'; import n from './14_lift.js';
+export const BPM = 100, BEAT = 60 / BPM, SHOTS = [a, b, c, d, e, e1, f, f1, f2, f3, f4, g, g1, h, i, i1, j, k, l, m, n];
+let at = 0; for (const s of SHOTS) { s.at = at * BEAT; at += s.beats; }
+export const LENGTH = at * BEAT;

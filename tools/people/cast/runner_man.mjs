@@ -1,0 +1,3 @@
+// A runner in shorts over tights.
+export default { as: 'ped_young', seed: 25, tall: 1.8, body: { male: 1, age: 33, muscle: .7, weight: .3, race: { caucasian: 1 } }, skin: { tone: 0xcf9a7c, red: .9, age: .15, stubble: .4 }, hairC: 0x5a3d25, eyes: 0x4c6478, hairline: { recede: .4 }, roots: 1, sole: .036,
+  wear: (p, k) => { const s = k.shoes(p, { kind: 'trainer' }), t = k.trousers(p, { fit: .12, hemW: .004, slot: 'acc2', bunch: .1 }), sh = k.trousers(p, { short: .55, fit: 1.3, wide: .012, bunch: .4 }), h = k.top(p, { slot: 'top', sleeve: 1.97, fit: .6, fab: 'plain', bunch: .5 }); return [s, t, sh, h, k.cap(p, { thick: .014, side: .006, clump: .5, recede: .4 })]; } };

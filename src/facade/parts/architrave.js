@@ -1,0 +1,6 @@
+// A moulded stone frame round an opening w wide and h high; t wide, d deep. arch: 0 flat, 1 round. ears: shoulders at the top. y = 0 is the foot of the opening.
+export const meta = { id: 'architrave', name: 'Moulded window surround', size: { w: 1.1, h: 1.9, t: .16, d: .06, arch: 0, ears: 0 } };
+export function build(k, detail, { w, h, t, d, arch, ears }) {
+  const a = w / 2, e = ears ? t * .45 : 0, out = []; if (!arch) { for (const [u, z] of detail ? [[t, d]] : [[t, d * .55], [t * .45, d]]) { const o = detail ? 0 : u < t ? t - u : 0, f = (x0, x1, y0, y1) => k.box(x1 - x0, y1 - y0, z, 0xffffff, (x0 + x1) / 2, (y0 + y1) / 2, z / 2); for (const s of [-1, 1]) out.push(f(Math.min(s * (a + o), s * (a + t)), Math.max(s * (a + o), s * (a + t)), 0, h)); out.push(f(-a - t - e, a + t + e, h + o, h + t)); } return { trim: out }; }
+  const n = detail ? 6 : 12, r = a, pts = (R, up) => { const q = [[R, 0]]; for (let i = 0; i <= n; i++) { const g = i / n * Math.PI; q.push([Math.cos(g) * R, h - r + Math.sin(g) * R]); } q.push([-R, 0]); return q; }; const ring = (R0, R1, z) => k.plate([...pts(R1), ...pts(R0).reverse()], z, 0xffffff); out.push(k.put(ring(r, r + t, d * .55), { at: [0, 0, d * .275] }), k.put(ring(r + t * .55, r + t, d), { at: [0, 0, d / 2] })); return { trim: out };
+}

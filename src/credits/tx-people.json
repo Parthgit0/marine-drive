@@ -1,0 +1,8 @@
+{
+ "id": "tx-people",
+ "name": "MakeHuman base mesh, body and face targets, and rig weights (MPFB2)",
+ "by": "the MakeHuman community",
+ "licence": "CC0",
+ "url": "https://github.com/makehumancommunity/mpfb2",
+ "changed": "26 bodies shaped from the targets, posed and thinned; all clothes, hair, skin and colours are made by our own code"
+}

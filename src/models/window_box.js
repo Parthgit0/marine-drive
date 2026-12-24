@@ -1,0 +1,7 @@
+// A window box: red geraniums over trailing ivy. Its back is at z = 0 and it sticks out along -z; hang it with y at the sill. 0: red; 1: white and pink.
+import { Green, stand } from '../green/grow.js';
+export const meta = { id: 'window_box', name: 'Window box', about: 'Belgravia firms look after whole streets of window boxes and change them with the seasons.', kind: 'street' };
+const make = v => { const b = new Green(221 + v), L = 1.05, D = .24; b.box(L, .2, D, 0, 0, -D / 2 - .01, v ? [.5, .49, .46] : [.03, .035, .032]).box(L - .04, .015, D - .04, 0, .195, -D / 2 - .01, [.03, .02, .012]); for (const x of [-.4, .4]) b.box(.03, .03, .22, x, -.03, -.12, [.02, .02, .02]);
+  b.mass({ at: [0, .25, -D / 2], r: [L / 2, .15, D * .6], n: 60, size: .17, tiles: ['ivy', 'laurel'], out: .5, lump: .15, from: .17, inside: .1, tint: [1.05, 1.1, .9], sway: .1 }).mass({ at: [0, .31, -D / 2 - .02], r: [L / 2, .17, D * .6], n: 46, size: .14, tiles: ['flowerA', 'flowerA', 'flowerB'], out: .6, lump: .1, from: .25, inside: 0, tint: v ? [1.15, .95, 1.02] : [1.2, .08, .07], sway: .15, vary: .1 }); for (let i = 0; i < 26; i++) b.card([b.r(-L / 2, L / 2), .2, -D - .02], [b.r(-.3, .3), -1, -.15], [0, .3, -1], b.r(.16, .4), { tile: 10, n: [0, .4, -1], tint: [1, 1, .9], sky: .8, sway: .12 }); return b.done({ h: .55, girth: 0 }); };
+export const green = { variants: 2, make, see: 55, max: 40, maxMid: 120, shadow: false };
+export const build = (k, detail) => stand(green, detail);

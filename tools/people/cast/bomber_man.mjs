@@ -1,0 +1,3 @@
+// A shaven-headed man in a bomber jacket and jeans.
+export default { as: 'ped_man', seed: 38, tall: 1.75, body: { male: 1, age: 34, muscle: .65, weight: .58, race: { caucasian: .7, asian: .3 } }, skin: { tone: 0xa8754f, red: .3, age: .15, stubble: .4 }, hairC: 0x15100d, eyes: 0x2a190f, hairline: { recede: .6 }, roots: .8, sole: .034,
+  wear: (p, k) => { const s = k.shoes(p, { kind: 'trainer' }), t = k.trousers(p, { fit: .75, jeans: 1, fab: 'denim' }), h = k.top(p, { slot: 'top', long: p.crotch + .02 }), j = k.top(p, { slot: 'jacket', open: 1, layer: .007, fit: 1.4, zip: 1, ribhem: 1, hemAt: .09, pockets: 'slant', part: .04 }), c = k.collar(p, j, { stand: .03, fall: 0, gap: .75, slot: 'jacket' }); return [s, t, h, j, c, k.beard(p, { thick: .011 })]; } };

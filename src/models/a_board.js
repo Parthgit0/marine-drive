@@ -1,0 +1,16 @@
+// A-board outside a shop: two chalk panels in a wooden frame, .6 wide, 1.05 tall, .55 deep when open. Reads from both sides (-z and +z).
+export const meta = {
+  id: 'a_board', name: 'A-board', kind: 'street',
+  about: 'A shop needs a licence to stand one of these on many London pavements. The jokes do not need a licence, though some should.',
+  place: { at: 'kerb', every: 13, chance: .42, by: ['shop', 'pub'], streets: ['high', 'side', 'mews'], size: [.6, .55], tall: 1.08, out: .85, walk: 1.5, face: 'along', turn: .3, apart: 11, solid: .26, dull: true, near: 14, far: 70, maxNear: 8, maxFar: 26, colors: [0x5a3a22, 0x17181a, 0x7a5a36, 0x22392f, 0x17181a, 0x7d1b1e] },
+};
+export function build(k, detail) {
+  const far = !!detail, { box } = k, a = .235, tint = [], matte = [], metal = [], cards = [];
+  for (const s of [1, -1]) { const pose = { at: [0, 0, s * .255], rot: [-s * a, s > 0 ? 0 : Math.PI, 0] }; if (s < 0) pose.rot = [a, Math.PI, 0];
+    tint.push(...k.put([box(.045, 1.05, .024, 0xffffff, -.275, .535), box(.045, 1.05, .024, 0xffffff, .275, .535), box(.505, .055, .024, 0xffffff, 0, 1.03), box(.505, .055, .024, 0xffffff, 0, .165)], pose)); matte.push(k.put(box(.51, .82, .012, 0x1d1f1f, 0, .598, -.002), pose)); const g = k.card(.505, .81), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, (u.getX(i) + (s > 0 ? 0 : 1)) / 2); cards.push(k.put(g, pose)); const c = cards.at(-1), m = new k.THREE.Vector3(0, .598, .0062).applyEuler(new k.THREE.Euler(...pose.rot)); c.translate(m.x, m.y, m.z); }
+  if (!far) metal.push(k.rod([-.27, .5, -.13], [-.27, .5, .13], .004, 0x8a8578, .004, 4), k.rod([.27, .5, -.13], [.27, .5, .13], .004, 0x8a8578, .004, 4), box(.06, .02, .05, 0xa58a4c, -.18, 1.045), box(.06, .02, .05, 0xa58a4c, .18, 1.045));
+  const chalk = k.decal(k.merge(cards), 512, 420, (c, w, h) => { const W = w / 2; c.fillStyle = '#1f2221'; c.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(210,212,205,${.015 + k.hash(i, 4) * .035})`; c.beginPath(); c.ellipse(k.hash(i, 1) * w, k.hash(i, 2) * h, 20 + k.hash(i, 3) * 60, 12, k.hash(i, 5) * 3, 0, 7); c.fill(); }
+    const T = (t, x, y, s, col = '#efece2', f = '"Bradley Hand", "Comic Sans MS", cursive') => { c.fillStyle = col; c.font = `700 ${s}px ${f}`; c.textAlign = 'center'; c.fillText(t, x, y, W - 34); }; T('yes, we have', W / 2, 62, 34); T('COFFEE', W / 2, 122, 58, '#f0cf7a'); T('and a roof', W / 2, 168, 36); T('flat white', W / 2, 232, 28); T('proper tea', W / 2, 270, 28); T('cheese toastie', W / 2, 308, 28, '#e9a9a0'); c.strokeStyle = '#efece2'; c.lineWidth = 4; c.beginPath(); c.moveTo(W / 2 - 36, 336); c.lineTo(W / 2 - 28, 384); c.lineTo(W / 2 + 28, 384); c.lineTo(W / 2 + 36, 336); c.closePath(); c.stroke(); c.beginPath(); c.arc(W / 2 + 40, 356, 12, -1.5, 1.6); c.stroke();
+    T('SOUP', W * 1.5, 92, 70, '#f0cf7a'); T('of the day:', W * 1.5, 138, 34); T('gin', W * 1.5, 226, 88, '#b9d8c0'); T('(also soup)', W * 1.5, 286, 34); c.beginPath(); c.moveTo(W + 90, 372); c.lineTo(W + 190, 344); c.moveTo(W + 172, 336); c.lineTo(W + 192, 344); c.lineTo(W + 178, 360); c.stroke(); }, { key: 'a-board', rough: .9 });
+  return { parts: { tint, matte, ...(far ? {} : { metal }) }, extra: [chalk] };
+}

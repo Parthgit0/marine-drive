@@ -1,0 +1,6 @@
+// "Look, Big Ben!" From a visitor's shoulder in Parliament Square, up past the Elizabeth Tower, until the river and the great wheel open out behind it.
+export default {
+  id: 'westminster', file: '03_westminster', beats: 4, time: [[0, 'late']], sun: { si: 7.4, exp: 1.45 }, take: 1, haze: .6, centre: [150, 838], empty: [[120, 844, 9, 'people', 1]],
+  build: [['grade', { con: 1.72, sat: 1.18, cool: 1.4, warm: 1, bloom: .04, key: .5 }], ['folk', [{ who: 'tourist_man', at: [119.5, 844.3], yaw: 78, R: 'up', L: 'strap', look: -.1, nod: -.22, lean: -.05 }, { who: 'tourist_woman', at: [119.8, 846.9], yaw: 70, R: 'film', has: ['phone'], nod: -.3, lean: -.05 }, { who: 'teen', at: [121.6, 842.4], yaw: 95, L: 'pocket', R: 'pocket', nod: -.25 }]], ['gulls', [[150, 44, 850, 60, 8, .2], [158, 52, 846, 75, 9, .1], [170, 60, 862, 40, 7, -.2], [148, 70, 880, 80, 8, .1]]]],
+  cam: { log: true, hand: [[0, .5], [1, .12]], ends: [1, 1], keys: [{ t: 0, p: [116.6, 1.6, 846.0], look: [244, 33, 813], mm: 21 }, { t: .4, p: [116.65, 1.6, 846.0], look: [244, 33, 813], mm: 21 }, { t: .8, p: [116.8, 2.5, 846.1], look: [244, 35, 813], mm: 21 }, { t: 1.6, p: [118, 32, 852], look: [246, 55, 808], mm: 25 }, { t: 2.4, p: [124, 86, 878], look: [262, 54, 790], mm: 28 }] },
+};

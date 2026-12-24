@@ -1,0 +1,7 @@
+// Pictures of raw meshes while characters are being made. snap(file, [{p, i, c, color, at}], [[from, to, fov]], w, h)
+import path from 'node:path'; import fs from 'node:fs'; import sharp from 'sharp'; import { serve, ROOT } from '../serve.mjs'; import { open } from '../chrome.mjs';
+const b = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
+export async function snap(out, meshes, cams, w = 700, h = 900, cols = Math.min(cams.length, 4)) {
+  const s = await serve(), pg = await open(`http://127.0.0.1:${s.port}/tools/people/lab.html`), p = pg.p; try { await p.waitForFunction(() => document.title === 'ready'); for (const m of meshes) await p.evaluate(q => LAB.add(q), { ...m, p: b(Float32Array.from(m.p)), i: b(Uint32Array.from(m.i)), n: m.n && b(m.n), c: m.c && b(m.c), uv: m.uv && b(m.uv) }); await p.waitForTimeout(150);
+    const T = []; for (let i = 0; i < cams.length; i++) { const u = await p.evaluate(([c, w, h]) => LAB.shot(c[0], c[1], c[2] || 30, w, h), [cams[i], w, h]); T.push({ input: Buffer.from(u.split(',')[1], 'base64'), left: (i % cols) * w, top: Math.floor(i / cols) * h }); } fs.mkdirSync(path.dirname(out), { recursive: true }); await sharp({ create: { width: cols * w, height: Math.ceil(cams.length / cols) * h, channels: 3, background: '#222' } }).composite(T).png().toFile(out); if (pg.errors.length) console.log(pg.errors.slice(0, 5)); } finally { await pg.close(); s.close(); }
+}

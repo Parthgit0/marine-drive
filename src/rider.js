@@ -1,0 +1,53 @@
+// Rosie as she sees herself: her bare hands on the grips, the black cuffs of her jumper and the sleeves of her mustard jacket (colours from HERO in hero.js). Shapes and pictures are made beforehand: the hand by tools/hero/grip.mjs and grip-bake.mjs, the sleeve by letting cloth fall on an arm, tools/hero/sleeve-bake.mjs. They are made for the right side; the left is its mirror.
+import * as THREE from 'three';
+import { U } from './data.js';
+import { materials, contact } from './kit.js'; import { HERO } from './hero.js';
+import { STIR, image, texture, relief, buf, handSkin, OCCLUDE } from './hero/skin.js'; import { DROPS } from './hero/wet.js';
+const AT = [.3335, 1.0968, 0], attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
+/** Both hands, in the frame of the handlebars. Empty until load() */
+export const hands = () => { const m = new THREE.Mesh(new THREE.BufferGeometry(), materials().flesh); m.castShadow = m.receiveShadow = true; m.visible = true; return m; };
+/** Two sleeves in the frame of the bike. The mesh has `turn`, the matrix of the bars, and `fold` (left, right: -1 arm stretched .. 1 drawn in), to be set every frame. */
+export function sleeves() { const q = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial()); q.turn = new THREE.Matrix4(); q.fold = new THREE.Vector2(); q.castShadow = false; q.receiveShadow = true; q.frustumCulled = false; return q; }
+const get = async n => { const r = await fetch(`./data/hero-${n}.json`); if (!r.ok) throw new Error('hero-' + n + ' ' + r.status); return r.json(); };
+/** Fills both meshes. */
+export async function load(H, S) {
+  const [g, gc, gn, s, sc, sn] = await Promise.all([get('grip'), image('./data/hero-grip.webp'), relief('./data/hero-grip-n.webp'), get('sleeve'), image('./data/hero-sleeve.webp'), relief('./data/hero-sleeve-n.webp')]); H.geometry = handGeo(g); H.material = handSkin(texture(gc, true), gn); const t = texture(sc, true), y = sn; t.wrapS = y.wrapS = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; S.geometry = sleeveGeo(s); S.material = wool(t, y, S);
+}
+function handGeo(f) {
+  const n = f.v, p = new Int16Array(buf(f.pos)), m = new Int8Array(buf(f.nrm)), u = new Uint16Array(buf(f.uv)), t = new Uint8Array(buf(f.thin)), ix = new Uint16Array(buf(f.ix)), P = new Float32Array(n * 6), N = new Int8Array(n * 6), W = new Uint16Array(n * 4), T = new Uint8Array(n * 2), I = new Uint16Array(ix.length * 2);
+  for (let e = 0; e < 2; e++) { const s = e ? -1 : 1, o = e * n; for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { const w = k ? 1 : s; P[(o + i) * 3 + k] = p[i * 3 + k] / 1e5 * w + AT[k] * w; N[(o + i) * 3 + k] = m[i * 3 + k] * w; } W[(o + i) * 2] = u[i * 2]; W[(o + i) * 2 + 1] = u[i * 2 + 1]; T[o + i] = t[i]; } for (let i = 0; i < ix.length; i += 3) { const q = e * ix.length + i; I[q] = ix[i] + o; I[q + 1] = ix[i + (e ? 2 : 1)] + o; I[q + 2] = ix[i + (e ? 1 : 2)] + o; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(N, 3, true)); g.setAttribute('uv', attr(W, 2, true)); g.setAttribute('thin', attr(T, 1, true)); g.setIndex(attr(I, 1)); return g;
+}
+/** aH: how far a point follows the bars. by: where it goes when the arm is drawn in. what: x 0 cloth, 1 lining, 2 the knitted cuff under it; y which arm */
+const OVER = 12, low = t => .1 * Math.max(0, (t - .42) / .58) ** 1.6;
+function sleeveGeo(f) {
+  const { mu, mv } = f, p = new Int16Array(buf(f.pos)), m = new Int8Array(buf(f.nrm)), b = new Int8Array(buf(f.by)), P = [], N = [], T = [], H = [], B = [], K = [], I = [], w = mu + 1, V = new THREE.Vector3();
+  for (const s of [-1, 1]) {
+    const grid = (rows, a) => { for (let i = 0; i < rows - 1; i++) for (let j = 0; j < a - 1; j++) { const q = base + i * a + j, r = q + a; s < 0 ? I.push(q, r, q + 1, q + 1, r, r + 1) : I.push(q, q + 1, r, q + 1, r + 1, r); } }; let base = P.length / 3;
+    const c = [0, 0, 0]; for (let j = 0; j < mu; j++) for (let k = 0; k < 3; k++) c[k] += p[j * 3 + k] / 2e4 / mu; const put = (i, j, sh, dz, what) => { const q = (i * w + j) * 3; for (let k = 0; k < 3; k++) { const v = p[q + k] / 2e4, x = v + (c[k] - v) * sh + (k === 2 ? dz : k === 1 ? dz * .3 : 0); P.push(k ? x : x * s); N.push(m[q + k] / 127 * (k ? 1 : s) * (what ? -1 : 1)); B.push(b[q + k] / 2500 * (k ? 1 : s)); } T.push(j / mu, i / mv); H.push(Math.min(1, Math.max(0, 1.06 - i / mv * 1.9)) ** 1.5); K.push(what, s); };
+    for (const [sh, dz] of [[.2, .035], [.13, .0015]]) for (let j = 0; j < w; j++) put(0, j, sh, dz, 1); for (let j = 0; j < w; j++) put(0, j, .05, -.0012, 0); for (let i = 0; i <= mv; i++) for (let j = 0; j < w; j++) put(i, j, 0, 0, 0);
+    // her own eye sits just over the shoulder: that end is let down a little, and the cloth goes on over the shoulder and down her back, or the sleeve would be an open tube
+    for (let i = 0; i <= mv; i++) for (let j = 0; j < w; j++) P[(base + (i + 3) * w + j) * 3 + 1] -= low(i / mv);
+    { const e = new THREE.Vector3(), d = new THREE.Vector3(), q = (mv - 6) * w, v = new THREE.Vector3(), at = r => [0, 1, 2].map(k => { let a = 0; for (let i = 0; i < mu; i++) a += p[(r + i) * 3 + k] / 2e4 / mu; return a; }); e.fromArray(at(mv * w)); d.fromArray(at(q)); e.y -= low(1); d.y -= low(1 - 6 / mv); d.subVectors(e, d).normalize();
+      const path = new THREE.CubicBezierCurve3(e, e.clone().addScaledVector(d, .06), new THREE.Vector3(-.05, -.015, .13).add(e), new THREE.Vector3(-.1, -.16, .17).add(e)), R = new THREE.Quaternion(), tan = new THREE.Vector3();
+      for (let n = 1; n <= OVER; n++) { const u = n / OVER, c = path.getPoint(u); path.getTangent(u, tan); R.setFromUnitVectors(d, tan); const wide = (1 + .16 * Math.sin(Math.min(1, u * 1.5) * Math.PI)) * (n === OVER ? .05 : 1); for (let j = 0; j < w; j++) { const o = P.length, r = (mv * w + j) * 3; put(mv, j, 0, 0, 0); v.set(p[r] / 2e4 - e.x, p[r + 1] / 2e4 - low(1) - e.y, p[r + 2] / 2e4 - e.z).applyQuaternion(R).multiplyScalar(wide).add(c); P[o] = v.x * s; P[o + 1] = v.y; P[o + 2] = v.z; v.set(m[r], m[r + 1], m[r + 2]).normalize().applyQuaternion(R); N[o] = v.x * s; N[o + 1] = v.y; N[o + 2] = v.z; T[T.length - 1] = 1 - u * .42; } } } grid(mv + 4 + OVER, w);
+    // the ribbed cuff of her jumper, close round the wrist
+    base = P.length / 3; const q = new Int16Array(buf(f.knit)), ka = 48, nr = q.length / 3 / ka + 1, na = ka * 4 + 1, RIBS = 48; for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) { const r0 = Math.max(0, i - 1) * ka, j0 = Math.floor(j / 4) % ka, t = j / 4 % 1, g = k => (q[(r0 + j0) * 3 + k] * (1 - t) + q[(r0 + (j0 + 1) % ka) * 3 + k] * t) / 2e4, a = j / (na - 1) * Math.PI * 2, w = (i ? .0005 * Math.cos(a * RIBS) + (i === 1 ? -.0002 : 0) : -.0016) - Math.max(0, i - 6) * .0011, c = Math.cos(a), d = Math.sin(a), e = Math.sin(a * RIBS) * .55; P.push((g(0) + c * w) * s, g(1) + d * w, g(2)); const l = Math.hypot(1, e, i > 1 ? 0 : .9); N.push((c - d * e) / l * s, (d + c * e) / l, (i > 1 ? 0 : -.9) / l); B.push(0, 0, 0); T.push(j / (na - 1) * RIBS, (i - 1) * 1.25); H.push(1); K.push(2, s); } grid(nr, na);
+  }
+  const g = new THREE.BufferGeometry(), F = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); F('position', P, 3); F('normal', N, 3); F('uv', T, 2); F('aH', H, 1); F('by', B, 3); F('what', K, 2); g.setIndex(I); return g;
+}
+/** The waxed cotton of the jacket, close to. The relief holds both poses, x y and x y. */
+function wool(map, normalMap, S) {
+  const m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: .8 }); m.name = 'sleeve'; const cuff = new THREE.Color(HERO.cuff), uTurn = { value: S.turn }, uFold = { value: S.fold }; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTurn, uFold, uCuff: { value: cuff }, uStir: STIR.uStir, uFlap: STIR.uFlap, uWet: U.uWet });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; attribute vec3 by; attribute vec2 what; uniform mat4 uTurn; uniform vec2 uFold; uniform float uStir, uFlap; varying float vWhat, vFold; varying vec3 vP;')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(mix(objectNormal, mat3(uTurn) * objectNormal, aH));')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWhat = what.x; vP = position; vFold = what.y > 0. ? uFold.y : uFold.x; transformed = mix(transformed, (uTurn * vec4(transformed, 1.)).xyz, aH) + by * vFold; if (what.x < 1.5) { float f = smoothstep(.03, .25, uv.y) * uStir, a = uv.y * 21. + what.y; transformed += objectNormal * f * .0032 * (sin(a * 1.9 - uFlap * 1.3 + uv.x * 9.) * (.6 + .4 * sin(uFlap * .21)) + .5 * sin(a * 4.3 - uFlap * 2.1 - uv.x * 14.)); }`); // at speed the wind runs up the sleeve
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWhat, vFold; varying vec3 vP; uniform vec3 uCuff; uniform float uWet; float gOcc, gDrop = 0.; vec4 hN;\n' + DROPS)
+      .replace('#include <map_fragment>', `vec4 cl = texture2D(map, vMapUv); gOcc = cl.a; diffuseColor.rgb = cl.rgb; hN = texture2D(normalMap, vNormalMapUv); if (vWhat > 1.5) { vec2 k = fract(vMapUv); float fade = 1. - smoothstep(.2, .6, fwidth(vMapUv.x)); diffuseColor.rgb = uCuff * (1. + fade * (.55 * cos(k.x * 6.2832) - .3 * abs(abs(k.x - .5) * 1.2 - fract(k.y * 2.) + .2))); gOcc = mix(.3, 1., smoothstep(6.5, 3., vMapUv.y)); } else if (vWhat > .5) { diffuseColor.rgb = vec3(.012, .011, .012); gOcc = .25; }
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), .06); { float e = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); diffuseColor.rgb += (diffuseColor.rgb * .5 + .03) * e * e * e; } diffuseColor.rgb *= 1. - .38 * uWet;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vWhat > .5 ? .95 : mix(.8 - .12 * hN.x, .5, uWet * .8); if (uWet > .1 && vWhat < .5) { vec3 d = dropsOn(vec2(vMapUv.x * .33, vMapUv.y * .64) , uWet * .45); gDrop = d.z; hN -= vec4(d.xy, d.xy) * .16 * d.z; roughnessFactor = mix(roughnessFactor, .08, d.z); diffuseColor.rgb *= 1. + .12 * d.z; }')
+      .replace('#include <normal_fragment_maps>', 'if (vWhat < .5) { vec2 t = mix(hN.xy, hN.zw, clamp(vFold, 0., 1.)) * 2. - 1.; t *= 1. + min(0., vFold) * .5; normal = normalize(tbn * vec3(t, sqrt(max(.02, 1. - dot(t, t))))); }')
+      .replace('#include <aomap_fragment>', OCCLUDE('gOcc')); }; m.customProgramCacheKey = () => 'sleeve2'; return m;
+}
+/** The soft shade the rider and bike cast straight down. */
+export const shade = () => { const m = new THREE.Mesh(contact(.05, .72, .3, .55, .02), materials().clear); m.renderOrder = -1; return m; };

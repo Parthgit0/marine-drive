@@ -1,0 +1,3 @@
+// A young man in a hoodie, joggers and a baseball cap.
+export default { as: 'ped_young', seed: 9, tall: 1.82, body: { male: 1, age: 24, muscle: .6, weight: .4, race: { african: 1 } }, skin: { tone: 0x7d543c, red: .15, age: 0, stubble: .3 }, hairC: 0x120d0b, eyes: 0x22140c, hairline: { recede: .1 }, roots: 1, sole: .034,
+  wear: (p, k) => { const s = k.shoes(p, { kind: 'trainer' }), t = k.trousers(p, { fit: 1, crop: -.01, hemW: .012, stripe: 1 }), h = k.top(p, { slot: 'top', sleeve: 1.97, fit: 1.35, layer: .003, ribhem: 1, kangaroo: 1, hemAt: .04 }), hd = k.hood(p, h, { slot: 'top', fat: .042 }); return [s, t, h, hd, k.cap(p, { thick: .004, side: .003 }), k.hat(p, 'cap', { slot: 'acc' })]; } };

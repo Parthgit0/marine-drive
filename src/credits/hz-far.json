@@ -1,0 +1,8 @@
+{
+ "id": "hz-far",
+ "name": "Greater London: buildings to 16 km",
+ "by": "OpenStreetMap contributors",
+ "licence": "ODbL 1.0",
+ "url": "https://www.openstreetmap.org/copyright",
+ "changed": "footprints reduced to turned boxes with heights, like rows joined, small sheds left out"
+}

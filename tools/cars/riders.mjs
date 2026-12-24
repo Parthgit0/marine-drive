@@ -1,0 +1,8 @@
+// Makes public/data/riders.webp, the people sitting in buses (src/cabin.js): our own crowd, seated, seen from the left, the front and the back. node tools/cars/riders.mjs
+import path from 'node:path'; import sharp from 'sharp'; import { serve, ROOT } from '../serve.mjs'; import { open } from '../chrome.mjs';
+const W = 192, H = 336, WHO = [null, ['chore_man', 1, null, null], ['office_woman', 1, 'lap', 'phone'], ['old_man', 1, 'lap', 'lap'], ['puffer_woman', 1, null, 'phone'], ['hoodie_man', 0, 'phone', 'lap'], ['shopper_woman', 2, 'lap', 'lap'], ['office_man', 1, 'folded', 'folded'], ['hijab_woman', 1, 'lap', 'phone'], ['student_m', 2, 'phone', 'phone']]; // column 1 is the driver
+const s = await serve(), pg = await open(`http://127.0.0.1:${s.port}/tools/cars/riders.html`), p = pg.p, T = [];
+try { await p.waitForFunction(() => document.title === 'ready');
+  for (let i = 1; i < WHO.length; i++) { const [id, pal, L, R, bag = [8]] = WHO[i], pose = { sit: .4, L, R, t: i * 3.1, seed: i * 1.7, look: 0, nod: L === 'phone' || R === 'phone' ? .32 : .05 }; for (const [row, from] of ['left', 'front', 'back'].entries()) { const u = await p.evaluate(a => shot(...a), [id, pal, pose, from, W, H, row ? .56 : .78, 1.365, -.13, bag, [L === 'phone' && 'phoneL', R === 'phone' && 'phone'].filter(Boolean)]); T.push({ input: await sharp(Buffer.from(u.split(',')[1], 'base64')).resize(W, H).png().toBuffer(), left: i * W, top: row * H }); } }
+  const o = path.join(ROOT, 'public/data/riders.webp'), q = await sharp({ create: { width: W * 10, height: H * 3, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(T).webp({ quality: 82, alphaQuality: 90 }).toFile(o); console.log(q.size, pg.errors);
+} finally { await pg.close(); s.close(); }

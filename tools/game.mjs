@@ -1,0 +1,14 @@
+// Opens the real game in headless Chrome for tests and pictures.
+// node tools/game.mjs out.png "lat,lon,y,yaw,pitch,fov" [...more] [--time night] [--w 1280 --h 800] [--ride]
+import path from 'node:path'; import fs from 'node:fs'; import { open } from './chrome.mjs'; import { serve, ROOT } from './serve.mjs';
+export async function play(o = {}) {
+  const s = await serve(process.env.SITE ? path.resolve(process.env.SITE) : undefined), /* SITE=dist plays the built copy */ b = await open('about:blank', o); if (o.saved) await b.c.addInitScript(v => { if (!localStorage.getItem('london-bike')) localStorage.setItem('london-bike', v); }, JSON.stringify(o.saved)); await b.p.goto(`http://127.0.0.1:${s.port}/index.html`); const t = Date.now();
+  try { await b.p.waitForFunction(() => window.LDN || document.querySelector('.err'), null, { timeout: o.wait ?? 90000 }); } catch { console.log('did not load:', b.errors.slice(0, 5)); await b.p.screenshot({ path: path.join(ROOT, 'work/fail.png') }); } b.loaded = Date.now() - t; if (!o.cold) await b.p.evaluate(() => window.LDN?.warm).catch(() => {}); if (o.land !== false) await b.p.evaluate(() => { LDN.fly = null; LDN.ui.riding(true); LDN.ui.loadEl.remove(); }).catch(() => {});
+  return { ...b, close: async () => { await b.close(); s.close(); } };
+}
+if (process.argv[1]?.endsWith('game.mjs')) {
+  const a = process.argv.slice(2), out = a.shift(), f = (k, d) => { const i = a.indexOf('--' + k); if (i < 0) return d; const v = a[i + 1]; a.splice(i, 2); return v; }, time = f('time'), w = +f('w', 1280), h = +f('h', 800), rain = f('rain'), ride = a.includes('--ride'), shots = a.filter(q => !q.startsWith('--')), g = await play({ w, h }); console.log('loaded in', g.loaded, 'ms');
+  if (time || rain) await g.p.evaluate(([t, r]) => { if (t) LDN.ui.saved.time = t; if (r) LDN.ui.saved.rain = 1; LDN.A.weather(); }, [time, rain]); let n = 0;
+  for (const q of shots) { const v = q.split(',').map(Number); await g.p.evaluate(([v, ride]) => { if (ride) { LDN.go(v[0], v[1], v[3]); LDN.ui.saved.found.length || 0; } else LDN.shot(v[0], v[1], v[2], v[3], (v[4] || 0) * Math.PI / 180, v[5] || 60); }, [v, ride]); await g.p.waitForTimeout(2600); const p = shots.length > 1 ? out.replace('.png', `-${++n}.png`) : out; await g.p.screenshot({ path: p }); console.log(p, JSON.stringify(await g.p.evaluate(() => ({ calls: LDN.renderer.info.render.calls, tris: +(LDN.renderer.info.render.triangles / 1e6).toFixed(2), near: LDN.world.marks.filter(m => m.near?.visible).map(m => m.id), hint: LDN.ui.h0 })))); }
+  if (g.errors.length) console.log('ERRORS', [...new Set(g.errors)].slice(0, 8)); await g.close();
+}

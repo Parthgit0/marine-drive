@@ -1,0 +1,8 @@
+<!doctype html><html><head><base href="/"><title>riders</title></head><body><script type="module">
+// Seated people of the crowd as flat pictures, for the insides of buses: see riders.mjs.
+import * as THREE from 'three'; import { statue } from '/src/people/statue.js';
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), S = new THREE.Scene(); r.setClearColor(0, 0); r.toneMapping = THREE.NoToneMapping;
+const top = new THREE.DirectionalLight(0xfff4e6, 1.5), win = new THREE.DirectionalLight(0xdfe8f2, 1.0); S.add(top, top.target, win, win.target, new THREE.HemisphereLight(0xe8e6e2, 0x2a2826, 1.25));
+window.shot = async (id, pal, pose, from, w, h, wide, tall, dx, hide, has) => { // the camera stands on side `from` (left, front or back), square on
+  const G = new THREE.Group(); for (const e of await statue(id, { pal, seed: pal, pose, has, hide: hide && (q => hide.includes(q)) })) G.add(new THREE.Mesh(e.geo, e.mat)); S.add(G); G.position.z = dx; r.setSize(w * 2, h * 2, false); const c = new THREE.OrthographicCamera(-wide / 2, wide / 2, tall, 0, .1, 20), d = { left: [-5, 0], front: [0, -5], back: [0, 5] }[from]; if (from !== 'left') G.position.z = 0; c.position.set(d[0], 0, d[1]); c.lookAt(0, 0, 0); top.position.set(d[0] * .12 + .6, 4, d[1] * .12); win.position.set(d[0] + 1.5, 1.2, d[1] + 1); r.render(S, c); await new Promise(q => setTimeout(q, 30)); r.render(S, c); const u = r.domElement.toDataURL('image/png'); S.remove(G); return u; }; document.title = 'ready';
+</script></body></html>

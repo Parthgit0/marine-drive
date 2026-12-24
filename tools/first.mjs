@@ -1,0 +1,4 @@
+// Writes src/first.js: the data files the first ride asks for, in order, so that the game can ask for them all at once. Run it after adding things that load at the start: node tools/first.mjs (with npm run dev going)
+import fs from 'node:fs'; import { open } from './chrome.mjs';
+const b = await open('about:blank', { w: 1280, h: 720 }), p = b.p, L = []; p.on('request', r => { const m = /\/data\/([^?]+)/.exec(r.url()); if (m && !L.includes(m[1])) L.push(m[1]); });
+await p.goto(process.argv[2] || 'http://localhost:5199/'); await p.waitForFunction(() => window.LDN && LDN.mode !== 'load', null, { timeout: 60000 }); await b.close(); fs.writeFileSync('src/first.js', '// The data files the first ride asks for, in order. Written by tools/first.mjs.\nexport default ' + JSON.stringify(L, null, 1) + ';\n'); console.log(L.length, 'files');

@@ -1,0 +1,3 @@
+// A runner in leggings and a light jacket.
+export default { as: 'ped_young', seed: 26, tall: 1.69, body: { male: 0, age: 30, muscle: .65, weight: .32, race: { caucasian: 1 } }, skin: { tone: 0xdba588, red: .9, age: .05, lash: .002 }, hairC: 0x9a7345, eyes: 0x4c6478, browC: 0x6a4a2c, hairline: { recede: 0 }, roots: 1, sole: .036,
+  wear: (p, k) => { const s = k.shoes(p, { kind: 'trainer' }), t = k.trousers(p, { fit: .12, hemW: .004, bunch: .1 }), j = k.top(p, { slot: 'jacket', fit: .7, ribhem: 1, hemAt: .08, bunch: .6 }), c = k.collar(p, j, { stand: .03, fall: 0, gap: .1 }); return [s, t, j, c, ...k.tail(p, { at: .07, len: .2, fat: .022 }), k.headphones(p, { slot: 'acc' , off: .012 })]; } };

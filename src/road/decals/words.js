@@ -1,0 +1,16 @@
+// Lettering and symbols in road paint. Top of the picture is ahead of the reader; sizes are [length along the road, width] in metres.
+import { words, poly } from './_draw.js';
+const Y = [222, 178, 62], W = { paint: true, far: 130, order: 0, rough: .62 };
+const arrow = (c, w, h, turn) => { c.fillStyle = '#fff'; if (!turn) { poly(c, w, h, [[.43, .99], [.57, .99], [.55, .36], [.86, .36], [.5, .01], [.14, .36], [.45, .36]]); return; } if (turn > 0) { c.translate(w, 0); c.scale(-1, 1); } c.beginPath(); c.moveTo(.60 * w, .99 * h); c.lineTo(.78 * w, .99 * h); c.lineTo(.76 * w, .42 * h); c.quadraticCurveTo(.74 * w, .28 * h, .46 * w, .25 * h); c.lineTo(.46 * w, .08 * h); c.lineTo(.04 * w, .31 * h); c.lineTo(.46 * w, .55 * h); c.lineTo(.46 * w, .385 * h); c.quadraticCurveTo(.60 * w, .39 * h, .60 * w, .50 * h); c.closePath(); c.fill(); };
+export const kinds = [
+  { ...W, id: 'slow', size: [1.7, 2.3], draw: (c, w, h) => words(c, w, h, ['SLOW']) },
+  { ...W, id: 'bus_stop', size: [1.6, 7.6], tint: Y, draw: (c, w, h) => words(c, w, h, ['BUS  STOP'], undefined, .03) },
+  { ...W, id: 'bus_lane', size: [4.6, 2.2], draw: (c, w, h) => words(c, w, h, ['BUS', 'LANE']) },
+  { ...W, id: 'loading', size: [.5, 3], far: 70, draw: (c, w, h) => words(c, w, h, ['LOADING ONLY']) },
+  { ...W, id: 'look_right', size: [.72, 1.75], far: 60, draw: (c, w, h) => { c.save(); c.scale(1, .64); words(c, w, h, ['LOOK', 'RIGHT'], undefined, .08); c.restore(); c.fillStyle = '#fff'; poly(c, w, h, [[.08, .78], [.70, .78], [.70, .68], [.95, .83], [.70, .98], [.70, .88], [.08, .88]]); } },
+  { ...W, id: 'look_left', size: [.72, 1.75], far: 60, draw: (c, w, h) => { c.save(); c.scale(1, .64); words(c, w, h, ['LOOK', 'LEFT'], undefined, .08); c.restore(); c.fillStyle = '#fff'; poly(c, w, h, [[.92, .78], [.30, .78], [.30, .68], [.05, .83], [.30, .98], [.30, .88], [.92, .88]]); } },
+  { ...W, id: 'triangle', size: [3.6, 1.25], draw: (c, w, h) => { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(.02 * w, .01 * h); c.lineTo(.98 * w, .01 * h); c.lineTo(.5 * w, .99 * h); c.closePath(); c.moveTo(.27 * w, .085 * h); c.lineTo(.5 * w, .74 * h); c.lineTo(.73 * w, .085 * h); c.closePath(); c.fill('evenodd'); } },
+  { ...W, id: 'twenty', size: [3.4, 1.9], draw: (c, w, h) => { c.strokeStyle = '#fff'; c.lineWidth = w * .075; c.beginPath(); c.ellipse(w / 2, h / 2, w * .455, h * .455, 0, 0, 6.2832); c.stroke(); c.translate(w * .2, h * .22); c.scale(.6, .56); words(c, w, h, ['20']); } },
+  { ...W, id: 'arrow', size: [4, 1.05], draw: (c, w, h) => arrow(c, w, h, 0) }, { ...W, id: 'arrow_left', size: [4, 1.3], draw: (c, w, h) => arrow(c, w, h, -1) }, { ...W, id: 'arrow_right', size: [4, 1.3], draw: (c, w, h) => arrow(c, w, h, 1) },
+  { ...W, id: 'cycle', size: [2.1, 1.3], draw: (c, w, h) => { c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = w * .045; const L = (...p) => { c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x * w, y * h)); c.stroke(); }; for (const x of [.235, .765]) { c.beginPath(); c.ellipse(x * w, .68 * h, .195 * w, .205 * h, 0, 0, 6.2832); c.stroke(); } c.lineWidth = w * .05; L([.235, .68], [.40, .36], [.66, .36], [.48, .68], [.235, .68]); L([.40, .36], [.48, .68]); L([.765, .68], [.63, .25], [.74, .22]); L([.385, .36], [.37, .28]); L([.30, .27], [.45, .27]); } },
+];

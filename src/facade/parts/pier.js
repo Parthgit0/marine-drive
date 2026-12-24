@@ -1,0 +1,3 @@
+// A stone pier with bands (rustication), for ground floors. w wide, h high, y = 0 its foot. band: height of each course, 0 for a plain one.
+export const meta = { id: 'pier', name: 'Banded pier', size: { w: .9, h: 4, d: .14, band: .45 } };
+export function build(k, detail, { w, h, d, band }) { const o = [k.box(w + .06, .5, d + .05, 0xc9c9c9, 0, .25, (d + .05) / 2)]; if (!band || detail) o.push(k.box(w, h - .5, d, 0xffffff, 0, h / 2 + .25, d / 2)); else { const n = Math.max(1, Math.round((h - .5) / band)), t = (h - .5) / n; o.push(k.box(w - .06, h - .5, d - .035, 0xc4c4c4, 0, h / 2 + .25, (d - .035) / 2)); for (let i = 0; i < n; i++) o.push(k.box(w, t - .05, d, [0xffffff, 0xf4f4f4, 0xececec][(i * 7) % 3], 0, .5 + (i + .5) * t, d / 2)); } return { trim: o }; }

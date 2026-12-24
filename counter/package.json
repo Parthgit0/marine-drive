@@ -1,0 +1,16 @@
+{
+  "name": "boris-bikes-counter",
+  "private": true,
+  "license": "MIT",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "postgres": "4.3.0"
+  }
+}

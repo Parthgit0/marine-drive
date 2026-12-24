@@ -1,0 +1,2 @@
+// node tools/join.mjs out.png a.png b.png ... : stack contact sheets for one look
+import sharp from 'sharp'; const [o, ...f] = process.argv.slice(2), W = 1280, im = []; let y = 0; for (const p of f) { const b = await sharp(p).resize(W).toBuffer({ resolveWithObject: true }); im.push({ input: b.data, left: 0, top: y }); y += b.info.height; } await sharp({ create: { width: W, height: y, channels: 3, background: '#000' } }).composite(im).png().toFile(o);

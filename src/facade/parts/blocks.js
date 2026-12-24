@@ -1,0 +1,3 @@
+// A row of small blocks under a cornice. kind: 'dentil' (small, close) | 'modillion' (scrolled brackets). len long, centred. y = 0 is the underside of the cornice they carry.
+export const meta = { id: 'blocks', name: 'Dentils and modillions', size: { len: 2, kind: 'dentil', d: .1, gap: .16, h: .12, w: .08 } };
+export function build(k, detail, { len, kind, d, gap, h, w }) { const n = Math.max(1, Math.round(len / (detail ? gap * 1.6 : gap))); return { trim: Array.from({ length: n }, (_, i) => { const x = (i - (n - 1) / 2) * len / n; return kind === 'dentil' || detail ? k.box(detail ? w * 1.3 : w, h, d, 0xffffff, x, -h / 2, d / 2) : [k.box(w, h * .45, d, 0xffffff, x, -h * .225, d / 2), k.box(w * .8, h * .55, d * .55, 0xffffff, x, -h * .7, d * .275)]; }) }; }

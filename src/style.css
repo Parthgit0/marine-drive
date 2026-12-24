@@ -1,0 +1,87 @@
+@import url('https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&family=Archivo+Narrow:wght@700&display=swap');
+:root { color-scheme: dark; --red: #c8102e; --ink: #14161a; --paper: #f7f5ee; --blue: #10307a }
+* { box-sizing: border-box; min-width: 0 }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #b8c2c8; color: #fff; font: 500 16px/1.4 Cabin, 'Gill Sans', 'Gill Sans Nova', Optima, sans-serif; -webkit-user-select: none; user-select: none; overscroll-behavior: none }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; touch-action: none }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer }
+:focus-visible { outline: 3px solid #ffd23a; outline-offset: 2px }
+#ui { position: fixed; inset: 0; pointer-events: none }
+#ui.bare > :not(.keep) { opacity: 0; visibility: hidden }
+#ui > * { transition: opacity .3s, visibility .3s }
+.off { opacity: 0 !important; visibility: hidden !important }
+/* the street nameplate */
+.where { position: absolute; left: 22px; bottom: 22px; display: flex; align-items: flex-end; gap: 14px }
+.mini { width: 124px; height: 124px; border-radius: 50%; border: 3px solid var(--paper); box-shadow: 0 3px 14px #0006; pointer-events: auto; overflow: hidden; background: #dcd8cc; flex: none }
+.mini canvas { width: 100%; height: 100%; display: block }
+.plate { background: var(--paper); color: #101010; padding: 9px 14px 8px; border: 2px solid #101010; outline: 3px solid var(--paper); box-shadow: 0 4px 16px #0007; max-width: min(52vw, 430px) }
+.plate b { display: block; font: 700 23px/1.04 'Archivo Narrow', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .01em }
+.plate i { display: block; font: 700 14px/1.2 'Archivo Narrow', 'Arial Narrow', sans-serif; color: var(--red); text-transform: uppercase; margin-top: 3px }
+.near { margin: 8px 0 0 2px; text-shadow: 0 1px 5px #000a, 0 0 2px #0008; font-size: 15px }
+.speed { position: absolute; right: 26px; bottom: 20px; text-shadow: 0 2px 10px #0009; font-weight: 700; font-size: 58px; line-height: 1; font-variant-numeric: tabular-nums }
+.speed small { font-size: 19px; font-weight: 600; margin-left: 5px }
+.top { position: absolute; right: 20px; top: 20px; display: flex; gap: 10px }
+.top button, .card header button, .row button { pointer-events: auto; height: 44px; padding: 0 17px; border-radius: 22px; background: #14161ac9; color: #fff; font-weight: 600 }
+.top button:hover, .row button:hover { background: #14161a }
+.row button[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+.toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); background: var(--blue); color: #fff; padding: 13px 20px 14px; width: max-content; max-width: min(460px, calc(100vw - 32px)); text-align: center; box-shadow: 0 6px 24px #0006 }
+.toast b { display: block; font-size: 20px; line-height: 1.2 } .toast span { display: block; margin-top: 3px } .toast em { font-style: normal; opacity: .8; font-size: 14px; display: block; margin-top: 4px }
+.hint { position: absolute; left: 50%; bottom: 27%; transform: translateX(-50%); background: #14161ad9; padding: 10px 18px; border-radius: 24px; text-align: center; width: max-content; max-width: calc(100vw - 32px) }
+.hint:has(.tap) { pointer-events: auto; cursor: pointer }
+.touch .hint .tap { display: none }
+.hint kbd, .keys kbd { font: 700 14px/1 Cabin, sans-serif; display: inline-block; min-width: 26px; text-align: center; background: var(--paper); color: var(--ink); border-radius: 5px; padding: 6px 7px; margin: 0 2px }
+.load { position: absolute; inset: 0; background: var(--red); display: grid; place-content: center; text-align: center; transition: opacity .9s, visibility .9s; padding: 24px }
+.load h1 { font: 700 clamp(38px, 7vw, 74px)/.98 'Archivo Narrow', 'Arial Narrow', sans-serif; margin: 0; background: var(--paper); color: #101010; border: 4px solid #101010; outline: 6px solid var(--paper); padding: .28em .45em .24em; text-transform: uppercase; text-align: left }
+.load h1 span { display: block; color: var(--red); font-size: .46em; margin-top: .16em }
+.load p { margin: 30px 0 0; font-weight: 600 } .bar { height: 6px; background: #0003; margin-top: 12px } .bar i { display: block; height: 100%; width: 0; background: var(--paper) }
+.map > button { position: absolute; left: 0; top: 0; pointer-events: auto; white-space: nowrap; color: #101010; background: var(--paper); font: 700 15px/1 'Archivo Narrow', sans-serif; text-transform: uppercase; padding: 8px 9px 7px; border: 1.5px solid #101010; box-shadow: 0 2px 8px #0006; will-change: transform }
+.map > button:hover, .map > button:focus-visible { background: var(--red); color: #fff; z-index: 3 }
+.map > button.dock { width: 13px; height: 13px; padding: 0; border-radius: 50%; background: var(--red); border: 2px solid #fff }
+.map > button.sight { width: 17px; height: 17px; padding: 0; border-radius: 50%; background: #fff; border: 4px solid var(--blue) } .map > button.sight.got { background: #ffd23a }
+.map > button.office { width: 17px; height: 17px; padding: 0; border-radius: 50%; background: #fff; border: 4px solid #0f7a55 } .map > button.office.got { background: #ffd23a }
+.map p { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); margin: 0; background: #14161ae0; padding: 11px 18px; width: max-content; max-width: calc(100vw - 32px); text-align: center }
+.panel { position: absolute; inset: 0; background: #0b0d10b8; display: grid; place-items: center; padding: 18px; pointer-events: auto; overflow: auto }
+.card { width: min(760px, 100%); background: var(--paper); color: var(--ink); box-shadow: 0 16px 60px #0009; max-height: calc(100vh - 36px); overflow: auto }
+.card header { background: var(--red); color: #fff; padding: 20px 26px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 2 }
+.card h2 { margin: 0; font-size: 30px; line-height: 1.1 } .card header button { background: #fff; color: var(--red) }
+.card nav { display: flex; gap: 4px; padding: 14px 22px 0; flex-wrap: wrap } .card nav button { background: none; color: var(--ink); border-radius: 0; padding: 0 clamp(7px, 1.6vw, 12px); border-bottom: 4px solid transparent } .card nav button[aria-selected=true] { border-color: var(--red) }
+.card section { padding: 18px 26px 28px } .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px } .row > span { width: 128px; font-weight: 600 } .row button { background: #e2ded2; color: var(--ink) } .row button:hover { background: #d5cfbf } .row button[aria-pressed=true] { background: var(--ink); color: #fff } .row input { width: 220px; accent-color: var(--red); height: 44px }
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 9px 20px; margin: 0; padding: 0; list-style: none } .keys kbd { background: var(--ink); color: #fff; margin: 0 5px 0 0 }
+.sights { columns: 2 260px; margin: 12px 0 0; padding: 0; list-style: none } .sights li { break-inside: avoid; padding: 5px 0; line-height: 1.3 } .sights li.no { opacity: .5 } .sights b { display: block }
+.card a { color: var(--blue); font-weight: 600 } .card p { max-width: 64ch; margin: 0 0 12px }
+.pads { position: absolute; right: 20px; bottom: 96px; display: none; gap: 10px; flex-direction: column } .touch .pads { display: flex } .pads button { pointer-events: auto; width: 62px; height: 62px; border-radius: 50%; background: #14161ab8; font-weight: 700; font-size: 14px }
+.err { position: absolute; inset: 0; background: var(--ink); display: grid; place-content: center; padding: 30px; text-align: center }
+@media (max-width: 640px) { .where { left: 12px; bottom: 14px; gap: 10px } .mini { width: 88px; height: 88px } .plate b { font-size: 18px } .plate { max-width: 56vw } .near { display: none } .speed { font-size: 42px; right: 16px; bottom: 16px } .top { right: 12px; top: 12px } .toast { top: 68px } .map > button { font-size: 12px; padding: 6px 7px 5px } .row > span { width: 100% } .card section { padding: 16px 18px 24px } }
+@media (prefers-reduced-motion: reduce) { #ui > * , .load { transition: none } }
+/* hire, errands, camera */
+.trip { position: absolute; right: 26px; bottom: 84px; font-weight: 600; text-shadow: 0 1px 5px #000a; font-variant-numeric: tabular-nums }
+.goal { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; background: #14161ae0; padding: 10px 20px 10px 14px; max-width: calc(100vw - 32px) }
+.goal svg { width: 40px; height: 40px; flex: none; fill: #ffb21e } .goal b { display: block; font-size: 19px; line-height: 1.15 } .goal span { font-variant-numeric: tabular-nums; font-size: 15px } .goal.late svg { fill: #ff5a4a }
+#ui:has(.goal:not(.off)) .toast { top: 100px }
+.receipt { position: absolute; right: 28px; top: 50%; transform: translateY(-50%); width: min(340px, calc(100vw - 32px)); background: var(--paper); color: var(--ink); padding: 20px 22px 22px; box-shadow: 0 12px 44px #0008; pointer-events: auto; max-height: calc(100vh - 32px); overflow: auto }
+.receipt h2 { margin: 0 0 10px; font-size: 24px; line-height: 1.12 } .receipt ul { list-style: none; margin: 0; padding: 0 } .receipt li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px dashed #b9b3a2; text-align: right; font-variant-numeric: tabular-nums } .receipt li span { color: #5a574d; flex: none } .receipt p { margin: 14px 0 0; font-weight: 600 }
+.receipt .go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px } .receipt .go button { height: 46px; background: #e2ded2; font-weight: 600 } .receipt .go button:hover { background: #d5cfbf } .receipt .go .main { grid-column: 1 / 3; background: var(--red); color: #fff } .receipt .go .main:hover { background: #a80c24 }
+.finder { position: absolute; inset: 0 } .finder > i { position: absolute; inset: 7vh 8vw 15vh; border: 2px solid #fffc; box-shadow: 0 0 0 100vmax #0006 } .finder p { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center; font-size: 14px; text-shadow: 0 1px 4px #000 }
+.tags span { position: absolute; left: 0; top: 0; background: var(--blue); padding: 4px 10px; font-weight: 600; font-size: 15px; white-space: nowrap } .tags span.got { background: #14161acc; font-weight: 500 }
+.bar2 { position: absolute; left: 0; right: 0; bottom: 30px; display: flex; justify-content: center; align-items: center; gap: 22px } .bar2 button { pointer-events: auto } .snap { width: 66px; height: 66px; border-radius: 50%; background: #fff; border: 5px solid #14161a; outline: 3px solid #fff } .snap:active { background: #ddd } .done { height: 44px; padding: 0 16px; background: #14161ad9; font-weight: 600 }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0 } .flash.go { animation: flash .45s ease-out } @keyframes flash { 0% { opacity: .9 } 100% { opacity: 0 } }
+.stats { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 18px 0 0; padding: 0 } .stats li { font-size: 15px; color: #55524a } .stats b { display: block; font-size: 26px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums }
+.card h3 { margin: 22px 0 8px; font-size: 20px } .card .small { font-size: 14px; color: #55524a } .card kbd { font: 700 13px/1 Cabin, sans-serif; background: var(--ink); color: #fff; border-radius: 4px; padding: 4px 6px }
+.card section button { color: var(--ink); pointer-events: auto } .row button[aria-pressed=true] { color: #fff !important }
+.card nav button { height: 44px; font-weight: 600 }
+.jobs, .album, .liv { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px } .jobs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) } .jobs button, .liv button, .album button { width: 100%; text-align: left; background: #ebe7db; height: 100% } .jobs button { padding: 12px 14px; border-left: 6px solid #b9b3a2 } .jobs button:hover, .album button:hover, .liv button:not(:disabled):hover { background: #ded9ca } .jobs b { display: block; font-size: 17px } .jobs span { display: block; font-size: 15px } .jobs i { font-style: normal; font-size: 14px; color: #55524a } .m1 button { border-color: #a5683a } .m2 button { border-color: #8f979c } .m3 button { border-color: #d3a012 }
+.album { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) } .album img, .album .ph { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #cfcabb } .album b { display: block; padding: 7px 9px 9px; font-size: 15px; line-height: 1.2 } .album .no b { font-weight: 500; color: #55524a }
+.liv { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) } .liv button { padding: 0 0 10px } .liv i { display: block; height: 64px } .liv b, .liv span { display: block; padding: 0 12px } .liv b { padding-top: 9px } .liv span { font-size: 14px; color: #55524a } .liv button[aria-pressed=true] { outline: 3px solid var(--ink) } .liv .no i { opacity: .35 } .liv button:disabled { cursor: default }
+.stand { display: block; width: 100%; height: min(46vh, 400px); background: linear-gradient(#dfe5e6, #c9c6b8); cursor: grab; touch-action: none } .back { height: 44px; padding: 0 14px 0 0; font-weight: 600; color: var(--blue) }
+.cred { margin: 0 0 14px; padding: 0 0 0 18px } .cred li { padding: 3px 0 }
+@media (max-width: 640px) { .trip { bottom: 62px; right: 16px } .receipt { right: 50%; transform: translateX(50%); top: auto; bottom: 14px; padding: 14px 16px 16px } .receipt h2 { font-size: 20px } .receipt li { padding: 3px 0 } .goal { top: 66px; width: calc(100vw - 24px) } .goal b { font-size: 17px } .card { width: 100% } .album { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)) } .finder > i { inset: 9vh 4vw 21vh } }
+@media (max-height: 560px) { .pads { flex-direction: row; bottom: 84px } .pads button { width: 52px; height: 52px } }
+@media (prefers-reduced-motion: reduce) { .flash.go { animation-duration: .01s } }
+/* the host's badge: bottom middle while loading, then the free top left corner */
+.host { position: absolute; left: 20px; top: 20px; display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 17px 1px 13px; border-radius: 22px; background: #fff; color: #101010; font-size: 15px; font-weight: 500; white-space: nowrap; text-decoration: none; box-shadow: 0 2px 10px #0004; pointer-events: auto } .host:hover b { text-decoration: underline } .host svg { width: 30px; height: 23px; flex: none } .host i { font-style: normal } .host b { font-weight: 600 }
+#ui:has(.load:not(.off)) .host { left: 50%; top: auto; bottom: 28px; transform: translateX(-50%) }
+@media (max-width: 1000px) { .host span { line-height: 1.15 } .host i { display: block; font-size: 11px } .host b { font-size: 14px } }
+@media (max-width: 640px) { .host { left: 12px; top: 12px; gap: 7px; padding: 0 11px 1px 9px } .host svg { width: 25px; height: 19px } #ui:not(:has(.load:not(.off))) .host i { display: none } #ui:not(:has(.load:not(.off))) .host b { font-size: 12px; white-space: normal; display: block; width: min-content } }
+#ui:has(.finder:not(.off)) .host { opacity: 0; visibility: hidden }
+@media (max-width: 1000px) { .goal { top: 74px } #ui:has(.goal:not(.off)) .toast { top: 146px } }
+@media (max-width: 640px) { .top { gap: 6px } .top button { padding-left: 13px; padding-right: 13px } .plate { max-width: 43vw; padding-left: 9px; padding-right: 9px } .plate b { font-size: 15px } .speed { font-size: 34px } .speed small { font-size: 14px; margin-left: 3px } .trip { font-size: 14px; bottom: 54px } }
+@media (max-width: 350px) { #ui:not(:has(.load:not(.off))) .host span { display: none } }
