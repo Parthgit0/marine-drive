@@ -1,0 +1,81 @@
+// How walls look, and the shapes of the towers in the distance. Every wall carries metres along (vF.x) and up (vF.y), a number of its own (vF.z) and what it is (vF.w): 0 plain, 1 wide windows, 2 ribbons, 3 tall windows, 4 a railing, 5 an awning, 6 a far tower.
+// Nothing here is a picture. A window is a hole 26 cm deep: the shader follows the line of sight into it, finds the side of the hole, the frame, a curtain or the room behind, and works out where the sun gets in.
+import * as THREE from 'three';
+import { U, hash, lerp } from '../data.js'; import { phone } from '../lean.js';
+
+/** Air between here and the far shore, thicker near the water. Goes on after the fog of the town. */
+export const AIR = `#include <fog_fragment>
+  { vec3 hq = vHz * mat3(viewMatrix); float hz = (1. - exp(-max(0., vFogDepth - 500.) * .00034)) * mix(1., .5, smoothstep(0., 170., hq.y + cameraPosition.y)) * mix(1., .4, uNight); gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeAt(normalize(hq), fogColor, lSun.xyz, lGlow), hz); }`;
+
+const HEAD = `#include <common>
+  varying vec4 vF; varying vec3 vWp, vWn; uniform float uNight, uWet; uniform sampler2D tN; float gShop = 0., gGlass = 0., gLit = 0.; vec3 gLamp = vec3(1.);
+  float hs(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
+  float inside(vec2 p, vec4 r, vec2 w) { vec2 a = smoothstep(r.xy - w, r.xy + w, p) * (1. - smoothstep(r.zw - w, r.zw + w, p)); return a.x * a.y; }
+  /** Years of rain and salt: soft blotches, streaks that run down, plaster that has come off. u along, v up, k how neglected the house is. */
+  vec3 worn(vec3 c, float u, float v, float seed, float k) {
+    float blot = texture2D(tN, vec2(u * .011 + seed * 3., v * .013)).r, run = texture2D(tN, vec2(u * .16 + seed * 7., v * .006 + seed)).r, fine = texture2D(tN, vec2(u, v) * .11).r;
+    c *= .86 + .3 * blot; c = mix(c, vec3(.15, .14, .12), smoothstep(.5, .78, run * .75 + blot * .3) * .5 * k); c = mix(c, c * vec3(.9, .95, .82), smoothstep(.5, .7, blot) * .5 * k);
+    return mix(c, vec3(.36, .31, .26), smoothstep(.715, .73, fine * .62 + blot * .4) * .6 * k);
+  }`;
+
+const FAR = `{ // a far tower: strips of glass between piers, a belt every dozen floors
+    float wx = fwidth(vF.x), wy = fwidth(vF.y), bay = mix(4.5, 10.5, fract(vF.z * 7.31)), gx = vF.x / bay, a = wx / bay + .01, cx = fract(gx), lo = mix(.1, .28, fract(vF.z * 3.7)), hi = mix(.62, .9, fract(vF.z * 5.1));
+    float strip = smoothstep(lo - a, lo + a, cx) * (1. - smoothstep(hi - a, hi + a, cx)); strip = mix(strip, hi - lo, smoothstep(.35, .8, a)); float fy = fract(vF.y / 3.3), slab = mix(smoothstep(.24 - wy * .3, .24 + wy * .3, fy) * (1. - smoothstep(.93, .97 + wy * .1, fy)), .7, smoothstep(.5, 1.6, wy)), mull = mix(step(.1, fract(vF.x / 1.1)), .9, smoothstep(.12, .5, wx)), belt = step(.92, fract(vF.y / 41. + vF.z)), glassy = step(.72, fract(vF.z * 11.7));
+    float win = mix(strip, mix(strip, 1., .75), glassy) * mix(slab, 1., glassy * .5) * mull * (1. - belt); vec3 pane = mix(vec3(.10, .125, .15), vec3(.16, .23, .28), glassy) * (.75 + .5 * hs(floor(vec2(vF.x / 3.3, vF.y / 3.3)) + vF.z)); float dirt = texture2D(tN, vec2(vF.x * .013 + vF.z * 5., vF.y * .004)).r;
+    diffuseColor.rgb = mix(diffuseColor.rgb * (.8 + .35 * dirt) * mix(1., .78, belt), pane, win); gGlass = win * .8; float lit = hs(floor(vec2(vF.x / 3.1, vF.y / 3.3)) + vF.z * 17.); gLit = step(.6, lit) * mix(win, strip, .5) * (.35 + .9 * fract(lit * 9.)); gLamp = mix(vec3(1., .66, .32), vec3(.8, .9, 1.), step(.78, fract(lit * 23.)));
+  }`;
+
+const NEAR = `{
+    bool narrow = vF.w > 2.5, ribbon = vF.w > 1.5 && !narrow; float pw = narrow ? 2.2 : 3.1; vec4 hole = narrow ? vec4(.5, .5, 1.75, 2.75) : ribbon ? vec4(.06, .85, 3.04, 2.45) : vec4(.45, .85, 2.65, 2.45);
+    float up = vF.y - 3.9, fl = floor(up / 3.3), bay = floor(vF.x / pw), above = step(0., up); vec2 p = vec2(vF.x - bay * pw, up - fl * 3.3), w = vec2(fwidth(vF.x), fwidth(vF.y)) * .7 + .004; float px = max(w.x, w.y), far = smoothstep(.35, 1.3, px), near = 1. - smoothstep(.07, .22, px);
+    float room = hs(vec2(bay, fl) + vF.z * 17.), kind = hs(vec2(bay, 77.) + vF.z * 31.), old = .35 + .65 * fract(vF.z * 9.7);
+    // which way one looks into the wall, and where the sun stands to it: metres across and up for each metre in
+    vec3 wv = normalize(vWp - cameraPosition), wn = normalize(vWn); if (dot(wn, wv) > 0.) wn = -wn; vec3 wt = normalize(vec3(-wn.z, 0., wn.x) + 1e-5); if (dot(dFdx(vWp), wt) * dFdx(vF.x) + dot(dFdy(vWp), wt) * dFdy(vF.x) < 0.) wt = -wt; vec2 sl = vec2(dot(wv, wt), wv.y) / max(.14, -dot(wv, wn));
+    vec3 sd = (vec4(directionalLights[0].direction, 0.) * viewMatrix).xyz; float sk = dot(sd, wn); vec2 ss = vec2(dot(sd, wt), sd.y) / max(.12, sk);
+    // the wall itself, dirtier under each sill and under each ledge
+    vec3 wall = worn(diffuseColor.rgb, vF.x, vF.y, vF.z, old); float run = texture2D(tN, vec2(vF.x * .33 + vF.z, vF.y * .02)).r, below = above * step(hole.x - .1, p.x) * step(p.x, hole.z + .1) * smoothstep(-.5, hole.y, p.y) * step(p.y, hole.y); wall = mix(wall, vec3(.13, .12, .105), below * smoothstep(.42, .7, run) * .55 * old * (1. - far)); wall *= 1. - .22 * smoothstep(2.6, 3.05, p.y) * above * (1. - far);
+    wall = mix(wall, vec3(.12, .11, .1), smoothstep(1.4, 0., vF.y) * (.25 + .4 * run)); // splashed from the pavement
+    float edge = above * inside(p, hole + vec4(-.13, -.13, .13, .13), w); wall *= 1. + .13 * edge * near; float sill = above * inside(p, vec4(hole.x - .16, hole.y - .13, hole.z + .16, hole.y), w), under = above * inside(p, vec4(hole.x - .12, hole.y - .24, hole.z + .2, hole.y - .13), w); wall *= (1. + .22 * sill * near) * (1. - .35 * under * near);
+    float win = above * inside(p, hole, w); float D = .26; vec2 g = p + sl * D * near; vec3 view; float mid = .5 * (hole.x + hole.z), hw = .5 * (hole.z - hole.x);
+    // the pane: frame, then curtain, then the room
+    float fr = 1. - inside(g, hole + vec4(.055, .055, -.055, -.055), w), bars = 1. - smoothstep(.022, .022 + w.x, abs(mod(g.x - hole.x + .5 * (narrow ? .625 : .7333), narrow ? .625 : .7333) - .5 * (narrow ? .625 : .7333))), rail = 1. - smoothstep(.02, .02 + w.y, abs(g.y - (hole.w - .46))); fr = max(fr, max(bars, rail)) * (1. - smoothstep(.1, .5, px)); vec3 wood = vF.z < .35 ? vec3(.5, .48, .43) : vF.z < .6 ? vec3(.16, .09, .055) : vF.z < .8 ? vec3(.07, .13, .11) : vec3(.33, .34, .34);
+    float drawn = room < .16 ? 1. : .12 + .5 * fract(room * 5.3), cur = smoothstep(1. - drawn - .02, 1. - drawn + .02, abs(g.x - mid) / hw); vec3 cloth = mix(vec3(.42, .38, .3), mix(vec3(.4, .2, .13), vec3(.18, .26, .3), step(.5, fract(room * 31.))), step(.55, fract(room * 13.))) * (.72 + .28 * sin(g.x * 34. + sin(g.y * 2.) * .6) * near);
+    ${phone ? 'vec3 in_ = vec3(.075, .07, .062) * (.6 + .8 * fract(room * 3.1)); float lampy = .8;' : `vec2 dv = sl + vec2(1e-4); float tx = ((dv.x > 0. ? pw : 0.) - g.x) / dv.x, ty = ((dv.y > 0. ? 2.95 : .05) - g.y) / dv.y, tb = 3.4, tt = min(tb, min(tx, ty)); vec2 hit = g + dv * tt; vec3 paint = mix(vec3(.5, .46, .38), mix(vec3(.3, .42, .4), vec3(.52, .38, .28), step(.5, fract(room * 41.))), step(.4, fract(room * 19.))); vec3 in_ = tt == tb ? paint * (.75 + .25 * step(.9, hit.y)) * (1. - .55 * inside(hit, vec4(.7, .05, 2.2, 1.1 + room), vec2(.03))) : tt == ty ? (dv.y > 0. ? vec3(.62, .6, .55) : vec3(.16, .11, .08)) : paint * .8; float lampy = tt == ty && dv.y > 0. ? 1.5 : 1.1 - tt * .1; in_ *= .34 * exp(-tt * .38) * near + .16 * (1. - near);`}
+    view = mix(in_, cloth * .62, cur); float sun = sk > 0. ? inside(g + ss * D, hole, vec2(.03) + w) : 1.; view = mix(view, wood, fr); gLit = win * step(.42, room) * (1. - fr) * mix(lampy, .75, cur) * (.4 + .7 * fract(room * 7.)); gLamp = mix(vec3(1., .66, .3), vec3(.82, .92, 1.), step(.8, fract(room * 29.))) * (.35 + view * mix(2.2, 1.6, cur)); view *= mix(.52, 1., sun);
+    float out_ = 1. - inside(g, hole, w * .6), hood = step(hole.w, g.y), foot = step(g.y, hole.y); vec3 jamb = wall * mix(mix(.62, .4, hood), .95, foot) * mix(.8, 1., sk > 0. ? step(0., ss.x * (mid - p.x)) : 0.); view = mix(view, jamb, out_ * near); gLit *= 1. - out_ * near * .8; gGlass = win * (1. - out_ * near) * (1. - fr * .8);
+    vec3 plain_ = vec3(.1, .098, .09) + .1 * step(.7, fract(room * 13.)); diffuseColor.rgb = mix(wall, mix(view, plain_, smoothstep(.12, .4, px)), mix(win, .4 * above, far)); if (far > .99) { gGlass = .35 * above; } gLit = mix(gLit, .22 * above, far);
+    // the shops: shelves a metre behind the glass, or a shutter that is down
+    float shop = step(vF.y, 3.4) * inside(vec2(p.x, vF.y), vec4(.3, .3, 2.82, 3.3), w) * (narrow ? 0. : 1.); if (shop > .5) { gShop = 1.; float sx = vF.x - bay * 3.1; if (kind < .3) { vec2 q = vec2(sx, vF.y); float slat = fract(q.y / .095); diffuseColor.rgb = mix(vec3(.3, .31, .31), mix(vec3(.2, .32, .4), vec3(.38, .3, .2), step(.15, kind)), .6) * mix(.72 + .4 * slat, .92, smoothstep(.03, .1, px)) * (.75 + .4 * run); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .1, .06), smoothstep(.5, .7, texture2D(tN, q * .22 + kind).r) * .5); gGlass = 0.; gLit = 0.; gShop = 0.; }
+      else { vec2 q = vec2(sx, vF.y) + sl * 1.0 * near, cell = q / vec2(.2, .44), f = fract(cell); float item = hs(floor(cell) + bay * 3.), stock = inside(f, vec4(.1, .06, .45 + .45 * item, .4 + .45 * fract(item * 9.)), vec2(.05)) * step(.22, item) * step(.75, q.y) * step(q.y, 2.75) * (1. - smoothstep(.04, .13, px)), shelf = step(.93, f.y) * step(.7, q.y); vec3 back = mix(vec3(.3, .25, .18), vec3(.34, .36, .35), step(.6, kind)) * (.55 + .16 * q.y), goods = mix(vec3(.45, .12, .07), mix(vec3(.12, .27, .32), vec3(.5, .4, .14), step(.5, fract(item * 5.))), step(.4, fract(item * 3.))); vec3 c = mix(back, goods, stock); c = mix(c, vec3(.2, .15, .1), shelf * .7); float side_ = 1. - inside(q, vec4(.1, .05, 3., 3.25), vec2(.02)); c = mix(c, vec3(.12, .1, .08), side_); float door = 1. - smoothstep(.025, .025 + w.x, abs(sx - 1.95)); c = mix(c, vec3(.1), max(door, step(sx, .36) + step(2.76, sx))); diffuseColor.rgb = c * .7; gLit = .35 + .5 * kind; gLamp = vec3(1., .84, .6); gGlass = .5; } }
+    diffuseColor.rgb *= mix(1., .72, uWet);
+  }`;
+
+export function houseMat(noise) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.uNight = U.uNight; s.uniforms.uWet = U.uWet; s.uniforms.tN = { value: noise };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aF; varying vec4 vF; varying vec3 vWp, vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = aF; vWp = position; vWn = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', HEAD).replace('#include <color_fragment>', `#include <color_fragment>
+      if (vF.w > 5.5) ${FAR}
+      else if (vF.w > 4.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .74, .66), step(.5, fract(vF.x / .56))); diffuseColor.rgb *= .78 + .4 * texture2D(tN, vWp.xz * .13).r; } // striped awnings
+      else if (vF.w > 3.5) { float w = fwidth(vF.x), bar = step(fract(vF.x / .13), .2) + step(.86, vF.y) + step(vF.y, .06); if (w < .075 && bar < .5) discard; if (w >= .075) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .35, .32), .6); } // railings
+      else if (vF.w > .5) ${NEAR}
+      else diffuseColor.rgb = worn(diffuseColor.rgb, vWp.x + vWp.z, vWp.y * 1.6, vF.z, .5 + .5 * fract(vF.z * 9.7)) * mix(1., .72, uWet);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .13, gGlass * .9);')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gShop * gLit * diffuseColor.rgb * gLamp * (.5 + 5. * uNight + .8 * uWet) + (1. - gShop) * gLit * gLamp * max(uNight, uWet * .5) * .85;').replace('#include <fog_fragment>', AIR); }; m.customProgramCacheKey = () => 'marine-house2'; return m;
+}
+/** Trees on a hill far off: dark and light crowns, and the same air as the towers. */
+export function hillMat(noise) { const m = new THREE.MeshStandardMaterial({ color: 0x35482a, roughness: 1, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.tN = { value: noise }; s.uniforms.uNight = U.uNight; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D tN; uniform float uNight;').replace('#include <color_fragment>', 'float cr = texture2D(tN, vec2(vWp.x - vWp.z, vWp.y * 2.4) * .006).r, cs = texture2D(tN, vWp.xz * .0021).r; diffuseColor.rgb *= .45 + 1.1 * smoothstep(.3, .7, cr) * (.6 + .8 * cs); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .17, .13), smoothstep(.62, .7, cs) * .5);').replace('#include <fog_fragment>', AIR); }; m.customProgramCacheKey = () => 'marine-hill'; return m; }
+
+const C = h => new THREE.Color(h), PAINT = [0xe9e4d8, 0xdcd3c0, 0xcfc8bd, 0xb9bec2, 0xd9c3a6, 0xc7a98c, 0xe4ded2, 0xaeb7bb, 0xc98f74, 0xd6d9d6];
+const box = (w, d, x = 0, z = 0) => [[x - w / 2, z + d / 2], [x + w / 2, z + d / 2], [x + w / 2, z - d / 2], [x - w / 2, z - d / 2]], round = (w, d, n = 14) => Array.from({ length: n }, (_, i) => { const a = Math.PI * 2 * (.5 - i / n); return [Math.cos(a) * w / 2, Math.sin(a) * d / 2]; });
+/** One tall building out of a dozen plain solids. No two alike: slabs, steps, drums, pairs, crowned towers, squat old blocks, and here and there one still going up. y: the ground, H: how high, on: how its walls are drawn. */
+export function tower(W, M, i, w, d, y, H, on = 6) {
+  const h = n => hash(i * 13 + n, 407), col = C(PAINT[Math.floor(h(1) * PAINT.length)]).multiplyScalar(lerp(.72, 1, h(2))), dark = col.clone().multiplyScalar(.62), seed = h(3), T = y + H, tall = H > 52, r = h(4), up = (l, a, b, c = col, o = on) => W.rise(l, a, b, c, M, seed, o), roof = (x, z, t, k = 1) => { up(box(4.5 * k, 4 * k, x, z), t, t + 3.4 * k, col, 0); up(box(1.8, 1.8, x + 4 * k, z - 1), t, t + 2.2, C(0x1b1d1f), 0); };
+  if (!tall) { if (r < .5) { up(box(w, d), y, T); up(box(w + 1.2, d + 1.2), T - .3, T + .7, dark, 0); roof(w * (h(5) - .5) * .5, 0, T + .7); roof(-w * .25, 2, T + .7, .7); } else if (r < .8) { up(box(w * .62, d, -w * .19), y, T); up(box(w * .42, d * .8, w * .28), y, T - 6.6 * Math.ceil(h(6) * 2)); roof(-w * .2, 0, T); } else { up(round(w, d * 1.1), y, T); up(round(w * 1.05, d * 1.15), T, T + 1, dark, 0); roof(0, 0, T + 1); } return; }
+  const pod = y + lerp(9, 20, h(7)); if (h(8) < .6) up(box(w * 1.35, d * 1.3), y, pod, col.clone().lerp(C(0x8f8a80), .4), 0); // floors of parked cars under the flats
+  if (r < .22) { up(box(w, d * .55), y, T); up(box(w * .22, d * .8), y, T + 5, dark, 0); up(box(w * .5, d * .4), T, T + 3.3, col, 0); }
+  else if (r < .42) { const a = lerp(.55, .75, h(9)), b = lerp(.8, .9, h(10)); up(box(w, d), y, y + H * a); up(box(w * .76, d * .8, w * .05), y + H * a, y + H * b); up(box(w * .5, d * .6, w * .08), y + H * b, T); up(box(.7, .7, w * .08), T, T + lerp(5, 16, h(11)), dark, 0); }
+  else if (r < .56) { up(round(w * .85, w * .85), y, T); up(round(w * .95, w * .95), T, T + 1.2, dark, 0); up(round(w * .5, w * .5), T + 1.2, T + 5, col, 0); }
+  else if (r < .72) { const k = w * .36; up(box(k, d * .8, -k * .86), y, T); up(box(k, d * .8, k * .86), y, T - 6.6 * Math.floor(h(12) * 3)); up(box(k * .9, d * .4), y, T - 5, dark, 0); roof(-k * .86, 0, T, .8); }
+  else if (r < .92) { up(box(w * .8, d * .8), y, T - 9); up(box(w * .62, d * .62), T - 9, T, col.clone().lerp(C(0xffffff), .3)); for (const k of [-1, 1]) up(box(1.3, d * .86, k * w * .4), y, T + 2.5, dark, 0); if (h(13) < .5) up(box(w * .7, d * .7), T + 1, T + 2, dark, 0); }
+  else { const g = C(0x8d8a84); up(box(w * .8, d * .7), y, T - 14, g.clone().multiplyScalar(.8)); for (let k = 0; k < 4; k++) up(box(w * .82, d * .72), T - 14 + k * 3.4, T - 13.5 + k * 3.4, g, 0); up(box(3.4, 3.4), T - 14, T + 3, g, 0); const cr = C(0xd9a51f), x = w * .5 + 1.5; up(box(1.3, 1.3, x), y, T + 14, cr, 0); up(box(38, 1, x - 9), T + 12, T + 13.2, cr, 0); up(box(3, 2, x + 8.4), T + 9.6, T + 12, g, 0); up(box(.6, .6, x), T + 14, T + 19, cr, 0); } // with its crane
+}

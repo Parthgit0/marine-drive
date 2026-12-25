@@ -21,7 +21,8 @@
 | `sea.js` | The bay: swell, foam, waves breaking on the wall, lights on the water, boats, gulls |
 | `town.js`, `green.js` | Road, tetrapods, houses (`KINDS`), lamps, skyline; palms and hedge |
 | `landmarks.js` | The tower at the start, stadium, gymkhanas, flyover, Chowpatty |
-| `walkers.js` | Draws the people on the zebras |
+| `walkers.js` | Everybody on foot: the zebras, and the evening crowd on the promenade, under the houses and on the beach. Where somebody is follows from the time alone; the nearest 110 (40 on a phone) are drawn |
+| `walls.js` | How walls look (windows with depth, curtains, rooms, stains) and the shapes of the far towers |
 | `sound.js`, `hud.js`, `main.js`, `credits.js` | Sound, display, stages, credits |
 
 Traffic runs in four streams on three painted lanes. With three, there was a safe corridor between the lanes, and holding one line beat weaving. `marine:test ride` checks that this stays fixed.
@@ -45,3 +46,5 @@ Shared London file changed for the blur at the edges: `src/light/finish.js` (`ru
 The menu offers a race or a free ride (`compete` in `main.js`): the same road and traffic, without rivals, clock or records.
 
 P or Esc pauses, and so does leaving the window (`pause` in `main.js`).
+
+On a phone the bike pedals by itself, any finger on the picture steers wherever it lands, and Boost and Brake are buttons. `node tools/marine-touch.mjs` plays it with fingers.
