@@ -1,0 +1,10 @@
+// Draws the people who walk over the zebras, with the crowd of the London game: src/people. Where they go is decided in crossing.js.
+import { Crowd, loadBody } from '../people/crowd.js'; import { solve, stride } from '../people/pose.js'; import { palette, looks } from '../people/cast.js';
+import { hash, damp, angleTo } from '../data.js'; import * as R from './route.js';
+const WHO = ['student_f', 'office_man', 'student_m', 'shopper_woman', 'tourist_woman', 'old_man'], at = {};
+export class Walkers {
+  async load(scene, people) { const B = await Promise.all(WHO.map(loadBody)); this.C = new Crowd(B, [], people.length); this.by = Object.fromEntries(this.C.bodies.map(b => [b.id, b])); this.look = people.map((p, i) => { const id = WHO[i * 5 % WHO.length], b = this.by[id]; this.C.colours(i, palette(id, Math.floor(hash(i, 1) * looks(id)), i)); return { b, yaw: null, was: 0, ph: hash(i, 2), go: 0, s: { ph: 0, v: 0, go: 0, t: 0, seed: i + 3, scale: 1, gait: 1, stoop: 0, sway: 1, look: 0, nod: 0, twist: 0, sip: 0, tilt: 0, run: 0, sit: 0, lean: 0, skew: 0, eye: 0, eyeUp: 0, up: 0, gest: 0 } }; }); scene.add(this.C); return this; }
+  draw(people, cam, t, dt) {
+    const C = this.C; if (!C) return; C.begin(); people.forEach((p, i) => { const L = this.look[i]; R.at(p.s, p.o, at); const d = Math.hypot(at.x - cam.x, at.z - cam.z); if (d > 210) { L.yaw = null; return; } const gone = p.walk - L.was; L.was = p.walk; const v = dt > 0 ? Math.min(3, Math.max(0, gone) / dt) : 0, to = at.yaw + (p.go ? (p.side ? 1 : -1) : (p.side ? -1 : 1)) * Math.PI / 2; L.yaw = L.yaw === null ? to : L.yaw + angleTo(L.yaw, to) * (1 - Math.exp(-dt * 6)); const go = L.go = damp(L.go, v > .12 ? 1 : 0, 10, dt); if (v > .02 && gone < 1) L.ph = (L.ph + gone / stride(v, L.b.H, 1)) % 1; Object.assign(L.s, { ph: L.ph, v, go, t: t + i, run: v > 2.1 ? 1 : 0 }); solve(L.b, L.s, C.bonesOf(i)); C.place(i, at.x, Math.abs(p.o) > 5.4 ? R.KERB : 0, at.z, L.yaw, 1, 1, L.b.layer); const lod = d < 12 ? 0 : d < 38 ? 1 : 2; C.add(C.main, L.b.lods[lod], i); if (d < 45) C.add(C.dark, L.b.lods[lod ? 2 : 1], i); if (d < 34) C.stand(i, L.b, Math.min(1, (34 - d) / 10), 0, false); }); C.end();
+  }
+}

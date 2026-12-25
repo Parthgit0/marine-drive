@@ -4,8 +4,8 @@ import * as R from './route.js';
 import { Rules, touch, CRUISE, PUSH, BIKE, EDGE } from './rules.js';
 // look: s between decisions; miss: m by which a gap is misjudged; near: m of air wanted; spend: boost saved up before using it; legs, burst: m/s at which they stop pushing, pedalling and boosting, never more than the player's own
 export const RIDERS = [
-  { name: 'Red', color: 0xd21f26, css: '#ff6b61', o: -1.2, look: .16, miss: .2, near: .24, spend: .4, legs: 12, burst: 18.5 }, { name: 'Blue', color: 0x1f62d6, css: '#7db4ff', o: 1.2, look: .24, miss: .28, near: .28, spend: .6, legs: 11.3, burst: 16.8 },
-  { name: 'Green', color: 0x1f9a4c, css: '#6fdc93', o: -3.2, look: .34, miss: .36, near: .34, spend: .8, legs: 10.5, burst: 15.5 }, { name: 'White', color: 0xf0f0ea, css: '#ffffff', o: 3.2, look: .45, miss: .44, near: .4, spend: .95, legs: 9.8, burst: 14.5 },
+  { name: 'Red', color: 0xd21f26, css: '#ff6b61', o: -1.2, look: .16, miss: .2, near: .24, spend: .4, legs: 12.2, burst: 18.1 }, { name: 'Blue', color: 0x1f62d6, css: '#7db4ff', o: 1.2, look: .2, miss: .24, near: .26, spend: .5, legs: 11.7, burst: 17 },
+  { name: 'Green', color: 0x1f9a4c, css: '#6fdc93', o: -3.2, look: .26, miss: .3, near: .3, spend: .65, legs: 11.2, burst: 16.3 }, { name: 'White', color: 0xf0f0ea, css: '#ffffff', o: 3.2, look: .32, miss: .34, near: .33, spend: .75, legs: 10.8, burst: 15.7 },
 ];
 const LINES = Array.from({ length: 21 }, (_, i) => -4.7 + i * .47);
 class Rival {
@@ -13,9 +13,9 @@ class Rival {
   put(s, o = this.o0 ?? this.o) { this.o0 ??= this.o; Object.assign(this, { s, o, v: 0, vo: 0, aim: o, go: false, sprint: false, brake: false, next: this.look * this.i / 4, end: null, tilt: 0, n: 0 }); this.r.reset(); this.pose(0); }
   /** Looks 2.6 s ahead along each line, pedalling or boosting, and takes the one that gets furthest without touching. */
   plan(others) {
-    const T = this.T, s = this.s, o = this.o, near = T.v.filter(q => q.dir > 0 && q.s > s - q.L / 2 - 2 && q.s < s + 62), k = Math.floor(this.r.t / 2.5), off = new Map(near.map(q => [q, (hash(q.id * 7 + this.i, k) - .5) * 2 * this.miss])); let best = -1e9, plan = [0, 0];
+    const T = this.T, s = this.s, o = this.o, near = T.all.filter(q => q.dir > 0 && q.s > s - q.L / 2 - 2 && q.s < s + 62), k = Math.floor(this.r.t / 2.5), off = new Map(near.map(q => [q, (hash(q.id * 7 + this.i, k) - .5) * 2 * this.miss])); let best = -1e9, plan = [0, 0];
     for (const fast of this.r.boost > (this.sprint ? .03 : this.spend) && !this.r.hurt ? [1, 0] : [0]) for (const c of LINES) { let x = s, y = o, u = this.v, score = -Math.abs(c - this.aim) * .25, dead = 0; const top = fast ? PUSH : CRUISE;
-      for (let i = 1; i <= 26 && !dead; i++) { u += (top - u) * .16; x += u * .1; y += clamp(c - y, -.26, .26); for (const q of near) { const qs = q.s + q.v * i * .1; if (Math.abs(qs - x) < q.L / 2 + 1.1 + i * .02) { const qo = q.o + off.get(q) + clamp(q.to - q.o, -.12 * i, .12 * i), air = Math.abs(qo - y) - q.w - BIKE.w; if (air < this.near + i * .006) { dead = i; break; } if (air < .8) score += .35; } }
+      for (let i = 1; i <= 26 && !dead; i++) { u += (top - u) * .16; x += u * .1; y += clamp(c - y, -.26, .26); for (const q of near) { const qs = q.s + q.v * i * .1; if (Math.abs(qs - x) < q.L / 2 + 1.1 + i * .02) { const qo = q.vo ? q.o + q.vo * i * .1 : q.o + off.get(q) + clamp((q.to ?? q.o) - q.o, -.12 * i, .12 * i), air = Math.abs(qo - y) - q.w - BIKE.w; if (air < this.near + i * .006) { dead = i; break; } if (air < .8) score += .35; } }
         if (i < 14) for (const q of others) { const ds = q.s + q.v * i * .1 - x, d = Math.abs(q.o - y); if (Math.abs(ds) < 2.2 && d < .95) score -= 2; else if (ds > 2 && ds < 8 && d < .4) score += .12; } }
       score += (x - s) - (dead ? 34 - dead : 0) + (fast && !dead ? 2 : 0); if (score > best) { best = score; this.aim = c; plan = [fast, dead]; } }
     this.sprint = !!plan[0]; this.brake = plan[1] > 0 && plan[1] < 12 && this.v > 3; this.go = !this.brake;

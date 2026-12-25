@@ -14,3 +14,5 @@
 .way { position: relative; overflow: visible; margin: 8px 0 9px } .way i { border-radius: 3px; background: #ffffff59 } .way u { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; box-shadow: 0 0 0 1.5px #14202a } .way .me { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; background: var(--sun); z-index: 1 }
 .end .news { margin: -6px 0 10px; color: var(--sun); font-weight: 600 } .end .news:empty { display: none } .end ol { list-style: none; margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid #ffffff24 } .end li { display: flex; justify-content: space-between; padding: 5px 9px; border-radius: 7px; font-variant-numeric: tabular-nums } .end li b { white-space: pre } .end li.me { background: #ffffff1c; color: var(--sun) }
 @media (max-width: 700px) { .race b { font-size: 28px } .race .time { font-size: 18px } .gap { font-size: 13px } }
+.way s { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; background: #ffffffb0 }
+.pop.dare b { color: #7dffb0 }

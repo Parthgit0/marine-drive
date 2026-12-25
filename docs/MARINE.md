@@ -1,6 +1,6 @@
 # Marine Drive
 
-`marine.html` is a one-kilometre race against four rivals through Mumbai traffic. The road's curve and widths are estimates, the buildings are invented.
+`marine.html` is a race against four rivals through Mumbai traffic, 3.27 km from Nariman Point to Chowpatty. The line of the road, the signals and the outlines of the landmarks are OpenStreetMap's (credited on the page, as its licence asks); widths and buildings are by eye.
 
     npm run marine          play it at http://localhost:5201/marine.html
     npm run marine:build    a finished site in dist-marine/, for any static host
@@ -9,13 +9,16 @@
 | File in `src/marine/` | What it does |
 |---|---|
 | `route.js` | The line of the road, its widths, lanes, signals and stops |
+| `crossing.js` | Red lights: people on the zebra, cars turning in from the side street. No drawing |
 | `traffic.js` | How everybody drives. No drawing, so it also runs in Node |
 | `rules.js` | Speed, boost, slipstream, close passes, crashes (`CRUISE`, `PUSH`, `CLOSE`). The player and every rival use this one copy |
 | `rivals.js` | The four rivals: how they choose a line, and what sets them apart (`RIDERS`). No drawing, so it runs in Node |
 | `ride.js` | The rules applied to the player's bike |
 | `racers.js` | The road bikes, the rivals and the player in race kit |
 | `models.js` | Replaces `src/models/index.js`: London vehicles repainted for Mumbai, and the people on the wall |
-| `town.js`, `green.js` | Road, sea, tetrapods, houses, lamps, skyline; palms and hedge |
+| `town.js`, `green.js` | Road, sea, tetrapods, houses (`KINDS`), lamps, skyline; palms and hedge |
+| `landmarks.js` | The tower at the start, stadium, gymkhanas, flyover, Chowpatty |
+| `walkers.js` | Draws the people on the zebras |
 | `sound.js`, `hud.js`, `main.js`, `credits.js` | Sound, display, stages, credits |
 
 Traffic runs in four streams on three painted lanes. With three, there was a safe corridor between the lanes, and holding one line beat weaving. `marine:test ride` checks that this stays fixed.
@@ -25,3 +28,7 @@ Traffic runs in four streams on three painted lanes. With three, there was a saf
 Rivals never go faster than the player can and get no help for being behind. To make one harder or easier, change `legs`, `burst`, `look` or `miss` in `RIDERS`; `marine:test race` prints ten races.
 
 From behind, the player is the model in `racers.js` on drop bars. Through the rider's eyes the bike has swept bars, because the hands borrowed from London were sculpted for those.
+
+Two places are moved so that a rider can see them: the tower stands about 100 m up the road from its real spot, and there is a gap in the houses in front of the stadium.
+
+Nobody has to stop at a red light. Going through while people or a turning car are in the way, and touching nobody, pays boost and points (`dare` in `rules.js`); the rivals run the same risk.

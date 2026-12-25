@@ -1,14 +1,21 @@
-// Marine Drive, as a line: the sea on the left, six lanes, houses on the right. The curve and the widths are estimates, not a survey.
+// Marine Drive, as a line: the sea on the left, six lanes, houses on the right. The line, the signals and the places are from OpenStreetMap (ODbL, credited in credits.js); widths are estimates.
 // s: metres past the start. o: metres to the right of the middle of our own carriageway. x east, z south, far from London's own places so that none of its sounds are near.
 export const HALF = 5.2, LANES = [-3.75, -1.25, 1.25, 3.75], BACK = [10.6, 14, 17.4]; // three lanes are painted, but traffic runs in four loose streams, so there is no clear line to ride between them; and the lanes coming the other way
 export const EDGE = { sea: -13.2, wall: -12.4, kerb: -5.4, median: 5.4, far: 8.4, kerb2: 19.6, houses: 27 }, KERB = .16, SEA = -3.4;
-export const FINISH = 1000, SIGNALS = [310, 690], STOPS = [205, 560, 890];
-const S0 = -320, N = 2600; export { S0, N };
-export const X = new Float64Array(N), Z = new Float64Array(N), DX = new Float64Array(N), DZ = new Float64Array(N);
-{ let x = 12000, z = 12000; for (let i = 0; i < N; i++) { const s = i + S0, h = .12 - .00042 * s - (s > 900 ? (s - 900) ** 2 * 1.6e-7 : 0); DX[i] = Math.sin(h); DZ[i] = -Math.cos(h); X[i] = x; Z[i] = z; x += DX[i]; z += DZ[i]; } }
+export const FINISH = 3270, SIGNALS = [211, 447, 835, 1461, 2850], CHECKS = [800, 1540, 2420], STOPS = [150, 560, 960, 1330, 2020, 2480, 3010];
+export const GAP = [3.4, 10.4], END = 4300; // where a side street comes in, metres past its signal; where the scenery stops
+/** What lies along the right-hand side, in metres past the start: fields have no houses in front of them. */
+export const FIELDS = [[1632, 1738], [1742, 1858], [1866, 1994], [2000, 2080], [2108, 2230]], FLYOVER = 1610, BEACH = 2915;
+const S0 = -320, N = END - S0 + 40, HEAD = 30; export { S0, N }; // HEAD: the start line is this far past the first point
+const LINE = '0,0 5.8,-10.2 53.6,-95.1 84.1,-154.5 97.3,-183.6 110.9,-213.7 121.5,-237.3 128.2,-252.8 143.6,-288.3 165.6,-350.4 181.5,-405.6 190.3,-435.9 197.7,-465 217.4,-547.5 234.1,-632.4 250.2,-776 254.9,-817.4 256.7,-835.9 256.4,-878.6 256.1,-968.1 256,-996.3 253.3,-1043.9 244.5,-1128.1 230.4,-1208.3 207.5,-1317.4 185.6,-1403.2 175.1,-1434.6 165.8,-1459 151.7,-1495.9 139,-1531.2 129,-1557.2 97,-1627.9 63.4,-1699.9 48.6,-1727.4 29.6,-1772.8 -59.9,-1915.1 -92.8,-1963.1 -131.1,-2015.2 -192.6,-2101.8 -247.5,-2180.8 -291.2,-2234.8 -399.8,-2364.4 -458.9,-2432.4 -546.1,-2530.1 -589,-2579.4 -640.9,-2644.4 -668.1,-2685.1 -683.9,-2705 -702.1,-2722.8 -736.7,-2752.2 -792.1,-2792.5 -848.9,-2832.5 -896.6,-2857.3 -966.1,-2885.9 -977.8,-2889.9'.split(' ').map(q => q.split(',').map(Number));
+export const X = new Float64Array(N), Z = new Float64Array(N), DX = new Float64Array(N), DZ = new Float64Array(N), WORLD = 12000;
+{ // the surveyed corners, walked in steps of a metre and then rounded off over some 30 m, as a road is
+  const at = [0]; for (let i = 1; i < LINE.length; i++) at.push(at[i - 1] + Math.hypot(LINE[i][0] - LINE[i - 1][0], LINE[i][1] - LINE[i - 1][1])); const raw = s => { let i = 1; while (i < LINE.length - 1 && at[i] < s) i++; const t = (s - at[i - 1]) / (at[i] - at[i - 1]), a = LINE[i - 1], b = LINE[i]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }; const W = []; for (let k = -45; k <= 45; k++) W.push(Math.exp(-(k * k) / 450)); const sum = W.reduce((a, b) => a + b, 0), R = []; for (let i = -46; i < N + 47; i++) R.push(raw(i + S0 + HEAD));
+  const px = [], pz = []; for (let i = 0; i <= N; i++) { let x = 0, z = 0; for (let k = 0; k <= 90; k++) { const q = R[i + 1 + k]; x += q[0] * W[k]; z += q[1] * W[k]; } px.push(x / sum); pz.push(z / sum); }
+  let x = WORLD + px[0], z = WORLD + pz[0]; for (let i = 0; i < N; i++) { const h = Math.atan2(px[i + 1] - px[i], pz[i] - pz[i + 1]); DX[i] = Math.sin(h); DZ[i] = -Math.cos(h); X[i] = x; Z[i] = z; x += DX[i]; z += DZ[i]; } }
 export function at(s, o = 0, out = {}) { const f = Math.max(0, Math.min(N - 1.001, s - S0)), i = Math.floor(f), t = f - i, m = A => A[i] + (A[i + 1] - A[i]) * t; out.dx = m(DX); out.dz = m(DZ); out.x = m(X) - out.dz * o; out.z = m(Z) + out.dx * o; out.yaw = Math.atan2(out.dx, -out.dz); return out; }
-let last = 0;
-export function locate(x, z, out = {}) { // the line never doubles back, so walking from the last place finds the nearest
-  let i = last, d = 0; for (let k = 0; k < 60; k++) { d = (x - X[i]) * DX[i] + (z - Z[i]) * DZ[i]; const j = Math.max(0, Math.min(N - 2, i + Math.round(d))); if (j === i) break; i = j; } last = i;
-  d = (x - X[i]) * DX[i] + (z - Z[i]) * DZ[i]; out.s = i + S0 + d; out.o = (x - X[i]) * -DZ[i] + (z - Z[i]) * DX[i]; out.dx = DX[i]; out.dz = DZ[i]; out.d = Math.abs(out.o); out.x = X[i] + DX[i] * d; out.z = Z[i] + DZ[i] * d; return out;
+let last = 0; const step = (x, z, i) => { for (let k = 0; k < 60; k++) { const d = (x - X[i]) * DX[i] + (z - Z[i]) * DZ[i], j = Math.max(0, Math.min(N - 2, i + Math.round(d))); if (j === i) break; i = j; } return i; };
+export function locate(x, z, out = {}) { // walking from the last place finds the nearest; after a jump along the bay, look at the whole line once
+  let i = step(x, z, last); if (Math.hypot(x - X[i], z - Z[i]) > 60) { let b = 1e18; for (let j = 0; j < N; j += 20) { const e = (x - X[j]) ** 2 + (z - Z[j]) ** 2; if (e < b) { b = e; i = j; } } i = step(x, z, i); } last = i;
+  const d = (x - X[i]) * DX[i] + (z - Z[i]) * DZ[i]; out.s = i + S0 + d; out.o = (x - X[i]) * -DZ[i] + (z - Z[i]) * DX[i]; out.dx = DX[i]; out.dz = DZ[i]; out.d = Math.abs(out.o); out.x = X[i] + DX[i] * d; out.z = Z[i] + DZ[i] * d; return out;
 }
