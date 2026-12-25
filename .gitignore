@@ -11,3 +11,4 @@ venv/
 *.mp4
 *.wav
 dist-alpine/
+dist-marine/

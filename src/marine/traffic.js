@@ -1,0 +1,37 @@
+// Mumbai traffic, in road terms only: every vehicle has a place along the road (s), a place across it (o) and a speed. Drawing is at the end and may be left out, so the rules run in Node as well.
+import * as R from './route.js';
+export const TYPES = [ // p: share of the road; L, w: length and half width; v: speed it likes (m/s); kind: how it behaves
+  { id: 'padmini', p: 14, L: 3.9, w: .78, v: 9, taxi: 1, c: [0xffffff] }, { id: 'taxi', p: 20, L: 3.85, w: .88, v: 10, taxi: 1, c: [0x0c0d0f] }, { id: 'scooter', p: 17, L: 1.85, w: .4, v: 11, thin: 1, c: [0xffffff] }, { id: 'modern_bus', p: 8, L: 11.2, w: 1.28, v: 8, bus: 1, c: [0xffffff] },
+  { id: 'car_hatch', p: 14, L: 4.1, w: .9, v: 11, c: [0xf0f0ec, 0xd9dbda, 0x8a1418, 0x9da2a6, 0x20365c] }, { id: 'car_suv', p: 9, L: 4.5, w: .95, v: 11.5, c: [0xf0f0ec, 0x17191b, 0x4c5155] }, { id: 'car_saloon', p: 10, L: 4.7, w: .92, v: 11.5, c: [0xf0f0ec, 0x9da2a6, 0x6a2a20, 0xb9a98a] }, { id: 'white_van', p: 5, L: 5.5, w: 1, v: 9, c: [0xf1f1ee] },
+];
+const TOTAL = TYPES.reduce((a, t) => a + t.p, 0), clamp = (v, a, b) => v < a ? a : v > b ? b : v, REACH = [-95, 430], COUNT = [62, 26], CYCLE = 25;
+export const light = (i, t) => { const p = (t + i * 13) % CYCLE; return p < 15 ? 2 : p < 17 ? 1 : 0; }; // 2 green, 1 amber, 0 red
+export class Traffic {
+  constructor() { this.types = TYPES.map(t => ({ ...t, fleet: null })); this.reset(); }
+  rnd(a = 0, b = 1) { let t = this.seed = this.seed + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return a + ((t ^ t >>> 14) >>> 0) / 4294967296 * (b - a); }
+  /** The same road every time, so that a better run is a better rider. */
+  reset(s = 0, seed = 20) { this.seed = seed; this.t = 0; this.v = []; this.id = 0; for (const dir of [1, -1]) for (let i = 0; i < COUNT[dir > 0 ? 0 : 1]; i++) { const lo = dir > 0 ? s + 34 : s + REACH[0]; for (let k = 0; k < 30; k++) if (this.spawn(dir, this.rnd(lo, s + REACH[1]))) break; } }
+  spawn(dir, s) { let q = this.rnd(0, TOTAL), t = 0; while ((q -= TYPES[t].p) > 0) t++; const T = TYPES[t]; let lane = Math.floor(this.rnd(0, dir > 0 ? 4 : 3)); if (T.bus) lane = 0; const base = dir > 0 ? R.LANES[lane] : R.BACK[2 - lane], o = base + (T.thin ? this.rnd(-.9, .9) : T.bus ? this.rnd(-.15, .15) : this.rnd(-.35, .35)); for (const v of this.v) if (v.dir === dir && Math.abs(v.s - s) < (v.L + T.L) / 2 + 7 && Math.abs(v.o - o) < v.w + T.w + .5) return false;
+    this.v.push({ id: this.id++, t, dir, s, o, to: o, lane, L: T.L, w: T.w, v: T.v * .8, v0: T.v * this.rnd(.84, 1.1) * (1 + (lane - 1.5) * .06), wob: this.rnd(0, 9), next: this.rnd(3, 16), stop: 0, wait: 0, hue: this.rnd(), color: T.c[Math.floor(this.rnd(0, T.c.length))], state: { roll: 0, brake: 0 }, x: 0, z: 0, yaw: 0, a: 0, seen: null }); return true; }
+  /** Is there room for v at o, counting those already on their way there? */
+  room(v, o, list, bold) { return !list.some(u => u !== v && !(bold && u.v < 1.2 && (v.s - u.s) * v.dir > (u.L + v.L) / 2) && Math.min(Math.abs(u.o - o), Math.abs(u.to - o)) < u.w + v.w + .25 && Math.abs(u.s - v.s) < (u.L + v.L) / 2 + 3 + Math.max(0, (u.s < v.s) === (v.dir > 0) ? u.v - v.v : v.v - u.v) * 1.6); }
+  /** B: the rider as { s, o, v }. */
+  update(dt, B) {
+    this.t += dt; const V = this.v; for (const dir of [1, -1]) { const list = V.filter(v => v.dir === dir).sort((a, b) => (a.s - b.s) * dir);
+      for (let i = 0; i < list.length; i++) { const v = list[i], T = TYPES[v.t]; let gap = 1e3, lead = 0, front = null; for (let j = i + 1; j < list.length && j < i + 9; j++) { const u = list[j]; if (Math.min(Math.abs(u.o - v.o), Math.abs(u.o - v.to), Math.abs(u.to - v.o)) < u.w + v.w + (T.thin ? .22 : .3)) { gap = (u.s - v.s) * dir - (u.L + v.L) / 2; lead = u.v; front = u; break; } }
+        if (dir > 0 && B && B.s > v.s && Math.abs(B.o - v.o) < v.w + .55) { const g = B.s - v.s - v.L / 2 - .95; if (g < gap) { gap = g; lead = Math.max(0, B.v); front = null; if (lead < v.v - 1 && g < 14) v.honk = 1; } }
+        for (let k = 0; k < R.SIGNALS.length; k++) { const c = light(k, this.t), line = R.SIGNALS[k] - 3.5 * dir, g = (line - v.s) * dir - v.L / 2; if (c < 2 && g > -1 && g < gap && (c === 0 || g > v.v * v.v / 5)) { gap = g + 1.4; lead = 0; front = null; } }
+        if (T.bus && dir > 0 && !v.stop) for (const s of R.STOPS) { const g = s - v.s; if (g > -.5 && g < 45 && v.did !== s) { v.to = -3.9; if (g < gap) { gap = g + 1.6; lead = 0; } if (g < 1.2 && v.v < .6) { v.stop = 5; v.did = s; } } }
+        // taxis pull in for anybody who lifts a hand
+        if (dir > 0 && T.taxi && (v.next -= dt) < 0) { if (v.mode === 'in') { if (this.room(v, R.LANES[0], list, true)) { v.mode = 'out'; v.next = this.rnd(9, 22); v.to = R.LANES[0] + this.rnd(-.1, .4); v.lane = 0; } else v.next = .5; } else if (v.lane === 0 && v.v > 3 && this.room(v, -4.25, list)) { v.mode = 'in'; v.next = this.rnd(4.5, 7.5); v.to = -4.25; } else v.next = this.rnd(3, 9); }
+        const pulling = v.mode === 'in'; if (v.stop > 0) v.stop -= dt; const v0 = v.stop > 0 || (pulling && v.o < -3.75) ? 0 : pulling ? Math.min(v.v0, 6) : v.v0, want = 1.6 + Math.max(0, v.v * .85 + v.v * (v.v - lead) / 4.2); let a = v0 < .1 ? -3.4 : 1.7 * (1 - (v.v / v0) ** 4 - (want / Math.max(gap, .3)) ** 2); a = clamp(a, -7, 1.8); v.a = a; v.v = Math.max(0, v.v + a * dt); if (v.v < .06 && a < 0) v.v = 0; v.s += v.v * dir * dt; v.state.roll += v.v * dt; v.state.brake = a < -.9 || (v.v < .2 && v.stop <= 0) ? 1 : 0; v.wait = v.v < .3 ? v.wait + dt : 0;
+        // out from behind something slow, if there is room beside it. They look for the rider, but not for long
+        if (dir > 0 && !T.bus && !pulling && front && gap < 16 && lead < v.v0 * .75 && (v.look = (v.look || 0) - dt) < 0) { v.look = .8; const side = this.rnd() < .5 ? -1 : 1; for (const k of [side, -side]) { const n = v.lane + k; if (n < 0 || n > 3) continue; const o = R.LANES[n] + this.rnd(-.3, .3); if (B && Math.abs(B.o - o) < v.w + 1 && B.s - v.s > -v.L / 2 - 5 && B.s - v.s < v.L / 2 + 6) continue; if (!this.room(v, o, list)) continue; v.lane = n; v.to = o; v.look = 4; break; } }
+        if (!T.bus && !pulling && dir > 0 && (v.drift = (v.drift ?? this.rnd(1, 7)) - dt) < 0) { v.drift = this.rnd(3, 8); const o = R.LANES[v.lane] + this.rnd(-.45, .45); if (!(B && Math.abs(B.s - v.s) < v.L / 2 + 3 && Math.abs(B.o - o) < v.w + .6) && this.room(v, o, list)) v.to = o; }
+        const was = v.o, side = T.thin ? 1.9 : 1.25; v.o += clamp((v.to + (T.thin ? Math.sin(this.t * .5 + v.wob) * .18 : 0)) - v.o, -side * dt, side * dt) * clamp(v.v / 3, 0, 1); const p = R.at(v.s, v.o, v); v.yaw = p.yaw + (dir < 0 ? Math.PI : 0); if (v.v > .5) v.turn = (v.turn || 0) + (Math.atan((v.o - was) / (dt * Math.max(v.v, 2))) * dir - (v.turn || 0)) * Math.min(1, dt * 5); v.yaw += v.turn || 0; }
+      }
+    const s = B ? B.s : 0; for (let i = V.length - 1; i >= 0; i--) { const v = V[i], d = v.s - s; if (d < REACH[0] || d > REACH[1] + 25) { V.splice(i, 1); } } for (const dir of [1, -1]) { const n = V.reduce((a, v) => a + (v.dir === dir), 0); if (n < COUNT[dir > 0 ? 0 : 1]) this.spawn(dir, s + REACH[1] - this.rnd(0, 60)); }
+  }
+  async load(make, scene) { for (const T of this.types) T.fleet = await make(scene, T.id, T.bus ? { near: 60, far: 460, maxNear: 7, maxFar: 14 } : { near: 40, far: 460, maxNear: 12, maxFar: 30 }); }
+  draw(x, z, t) { this.types.forEach((T, i) => { const f = T.fleet; if (!f) return; f.list = this.v.filter(v => v.t === i); f.place(x, z); f.draw(t); }); }
+}

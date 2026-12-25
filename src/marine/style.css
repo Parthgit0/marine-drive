@@ -1,0 +1,11 @@
+:root { --ink: #16222c; --sun: #ffbf3f }
+.load { background: #1d3540 }
+.dash { grid-template-columns: auto auto } .tow { align-self: end } .tow b { font-size: 15px; color: var(--sun) }
+.tank i { background: var(--sun) } .dash.hot { box-shadow: 0 0 0 3px var(--sun) }
+.way { height: 6px; border-radius: 3px; background: #ffffff2b; overflow: hidden; margin: 2px 0 8px } .way i { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0) }
+.pts b { font-size: 22px; font-variant-numeric: tabular-nums } .pts span { color: #c4d2dc; font-size: 14px }
+.pop { position: absolute; left: 50%; top: 36%; transform: translateX(-50%); text-align: center; text-shadow: 0 2px 12px #0b1a26b0; animation: pop .22s ease-out } .pop b { display: block; font-size: 42px; line-height: 1; letter-spacing: -.01em } .pop span { font-size: 20px; font-variant-numeric: tabular-nums } .pop.tight b, .pop.twin b { color: var(--sun) } .pop.crash b, .pop.lost b { color: #ff7a5c }
+@keyframes pop { from { transform: translateX(-50%) scale(1.35) } }
+.end { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #16222cf0; border-radius: 16px; padding: 24px 30px; width: min(400px, 92vw) } .end h2 { margin: 0 0 12px; font-size: 32px; line-height: 1.1 } .end dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; margin: 0 0 20px } .end dt { color: #c4d2dc } .end dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums }
+.about .list { max-height: 40vh; overflow: auto; font-size: 14px; margin-bottom: 14px }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none } }
