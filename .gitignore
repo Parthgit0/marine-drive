@@ -10,3 +10,4 @@ venv/
 # only used when filming; large and rebuilt by tools
 *.mp4
 *.wav
+dist-alpine/

@@ -23,10 +23,12 @@ export function leafSheet(im) {
     let v = 255, q = 0; const want = cover[n] * T * T * (1 + .035 * i); while (v > 1 && q < want) q += H[v--]; const g = Math.min(1.6, Math.max(.6, 107 / (v + 1))), k1 = 1 + .15 * i; if (!c) continue; for (let e = 0; e < 3; e++) m[e] /= c; for (let y = y0; y < y0 + T; y++) for (let x = x0; x < x0 + T; x++) { const k = (y * w + x) * 4; for (let e = 0; e < 3; e++) a[k + e] = Math.max(6, Math.min(235, m[e] + (a[k + e] - m[e]) * k1)); a[k + 3] = Math.min(255, a[k + 3] * g); } } }
   t.mipmaps = L; t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return drop(t);
 }
+/** Another place may paint its own plants over the sheet before it is used: src/alpine/trees.js draws needles. */
+export const PAINT = { leaf: im => im, tilt: im => im };
 let loading; export function load() {
   return loading ??= (async () => {
     const [leaf, tilt, bark, high] = await Promise.all(['green-leaf', 'green-tilt', 'green-bark', 'green-bark-h'].map(pixels)), put = im => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; };
-    G.tLeaf.value = leafSheet(leaf); G.tTilt.value = put(tilt); const W = bark.width, n = bark.height / W, a = read(bark), b = read(high); for (let i = 3; i < a.length; i += 4) a[i] = b[i - 3];
+    G.tLeaf.value = leafSheet(PAINT.leaf(leaf)); G.tTilt.value = put(PAINT.tilt(tilt)); const W = bark.width, n = bark.height / W, a = read(bark), b = read(high); for (let i = 3; i < a.length; i += 4) a[i] = b[i - 3];
     const t = new THREE.DataArrayTexture(new Uint8Array(a.buffer), W, W, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; G.tBark.value = drop(t); mat.map = G.tLeaf.value; mat.needsUpdate = true; return G;
   })().catch(e => { console.error('greenery pictures: ' + e.message); return G; });
 }

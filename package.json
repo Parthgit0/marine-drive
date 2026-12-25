@@ -10,7 +10,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "alpine": "vite --config vite.alpine.config.js --open /alpine.html",
+    "alpine:build": "vite build --config vite.alpine.config.js",
+    "alpine:test": "node tools/alpine.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"
