@@ -16,7 +16,8 @@
 | `ride.js` | The rules applied to the player's bike |
 | `racers.js` | The road bikes, the rivals and the player in race kit |
 | `models.js` | Replaces `src/models/index.js`: London vehicles repainted for Mumbai, and the people on the wall |
-| `town.js`, `green.js` | Road, sea, tetrapods, houses (`KINDS`), lamps, skyline; palms and hedge |
+| `sea.js` | The bay: swell, foam, waves breaking on the wall, lights on the water, boats, gulls |
+| `town.js`, `green.js` | Road, tetrapods, houses (`KINDS`), lamps, skyline; palms and hedge |
 | `landmarks.js` | The tower at the start, stadium, gymkhanas, flyover, Chowpatty |
 | `walkers.js` | Draws the people on the zebras |
 | `sound.js`, `hud.js`, `main.js`, `credits.js` | Sound, display, stages, credits |

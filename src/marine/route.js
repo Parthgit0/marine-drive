@@ -1,7 +1,7 @@
 // Marine Drive, as a line: the sea on the left, six lanes, houses on the right. The line, the signals and the places are from OpenStreetMap (ODbL, credited in credits.js); widths are estimates.
 // s: metres past the start. o: metres to the right of the middle of our own carriageway. x east, z south, far from London's own places so that none of its sounds are near.
 export const HALF = 5.2, LANES = [-3.75, -1.25, 1.25, 3.75], BACK = [10.6, 14, 17.4]; // three lanes are painted, but traffic runs in four loose streams, so there is no clear line to ride between them; and the lanes coming the other way
-export const EDGE = { sea: -13.2, wall: -12.4, kerb: -5.4, median: 5.4, far: 8.4, kerb2: 19.6, houses: 27 }, KERB = .16, SEA = -3.4;
+export const EDGE = { sea: -13.2, wall: -12.4, kerb: -5.4, median: 5.4, far: 8.4, kerb2: 19.6, houses: 27 }, KERB = .16, SEA = -2; // high tide, or the wall would hide most of the water
 export const FINISH = 3270, SIGNALS = [211, 447, 835, 1461, 2850], CHECKS = [800, 1540, 2420], STOPS = [150, 560, 960, 1330, 2020, 2480, 3010];
 export const GAP = [3.4, 10.4], END = 4300; // where a side street comes in, metres past its signal; where the scenery stops
 /** What lies along the right-hand side, in metres past the start: fields have no houses in front of them. */
