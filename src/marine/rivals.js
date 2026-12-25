@@ -16,13 +16,14 @@ class Rival {
     const T = this.T, s = this.s, o = this.o, near = T.all.filter(q => q.dir > 0 && q.s > s - q.L / 2 - 2 && q.s < s + 62), k = Math.floor(this.r.t / 2.5), off = new Map(near.map(q => [q, (hash(q.id * 7 + this.i, k) - .5) * 2 * this.miss])); let best = -1e9, plan = [0, 0];
     for (const fast of this.r.boost > (this.sprint ? .03 : this.spend) && !this.r.hurt ? [1, 0] : [0]) for (const c of LINES) { let x = s, y = o, u = this.v, score = -Math.abs(c - this.aim) * .25, dead = 0; const top = fast ? PUSH : CRUISE;
       for (let i = 1; i <= 26 && !dead; i++) { u += (top - u) * .16; x += u * .1; y += clamp(c - y, -.26, .26); for (const q of near) { const qs = q.s + q.v * i * .1; if (Math.abs(qs - x) < q.L / 2 + 1.1 + i * .02) { const qo = q.vo ? q.o + q.vo * i * .1 : q.o + off.get(q) + clamp((q.to ?? q.o) - q.o, -.12 * i, .12 * i), air = Math.abs(qo - y) - q.w - BIKE.w; if (air < this.near + i * .006) { dead = i; break; } if (air < .8) score += .35; } }
+        if (T.storm.on && i & 1 && T.storm.wash(T.t + i * .1, x, y) > .1) score -= 2.5;
         if (i < 14) for (const q of others) { const ds = q.s + q.v * i * .1 - x, d = Math.abs(q.o - y); if (Math.abs(ds) < 2.2 && d < .95) score -= 2; else if (ds > 2 && ds < 8 && d < .4) score += .12; } }
       score += (x - s) - (dead ? 34 - dead : 0) + (fast && !dead ? 2 : 0); if (score > best) { best = score; this.aim = c; plan = [fast, dead]; } }
     this.sprint = !!plan[0]; this.brake = plan[1] > 0 && plan[1] < 12 && this.v > 3; this.go = !this.brake;
   }
   update(dt, live, others) {
     if (live && (this.next -= dt) <= 0) { this.next = this.look; this.plan(others); } if (!live) { this.go = this.sprint = false; } if (this.end !== null) { this.sprint = false; this.brake = this.v > 7; this.go = !this.brake; }
-    let v = this.v; if (live) { let a = this.r.drive(dt, v, this.go, this.sprint, this.sprint ? this.burst : this.legs + (this.r.draft > .3 ? 2.4 : 0)); if (this.brake) a -= 7.6; v = Math.max(0, v + a * dt); } const was = this.vo, side = Math.min(3, v * .3); this.vo += clamp(clamp((this.aim - this.o) * 2.6, -side, side) - this.vo, -7 * dt, 7 * dt);
+    let v = this.v; if (live) { let a = this.r.drive(dt, v, this.go, this.sprint, this.sprint ? Math.min(PUSH, this.burst * this.T.form) : Math.min(CRUISE, this.legs * this.T.form) + (this.r.draft > .3 ? 2.4 : 0)); if (this.brake) a -= 7.6; v = Math.max(0, v + a * dt); } const was = this.vo, side = Math.min(3, v * .3); const grip = this.r.slick ? 3 : this.T.storm.on ? 6 : 7; this.vo += clamp(clamp((this.aim - this.o) * 2.6, -side, side) - this.vo, -grip * dt, grip * dt); this.o += this.r.sweep * dt;
     this.s += v * dt; this.o += this.vo * dt; const h = touch(this.T, this.s, this.o); if (h) { this.s += h.ds; this.o += h.d; if (h.d) this.vo = 0; } if (Math.abs(this.o) > EDGE) { this.o = clamp(this.o, -EDGE, EDGE); this.vo = 0; }
     this.v = this.r.after(dt, this.s, this.o, v, h, live, others); this.acc = dt ? (this.vo - was) / dt : 0; this.pose(dt);
   }
@@ -37,7 +38,7 @@ export class Rivals {
   /** me: the player as { s, o, v }. t: seconds since the start. Hands back how far the player was elbowed sideways, m. */
   update(dt, live, me, t) {
     const L = this.on, all = [me, ...L]; for (const q of L) { q.update(dt, live, all.filter(p => p !== q)); if (live && q.end === null && q.s >= R.FINISH) q.end = t; }
-    let nudge = 0; for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], ds = b.s - a.s, d = b.o - a.o, w = .74 - Math.abs(d); if (w <= 0 || Math.abs(ds) >= BIKE.L * 2.1) continue; const k = (Math.sign(d) || (i % 2 ? 1 : -1)) * Math.min(w / 2, 5 * dt); if (i) a.o = clamp(a.o - k, -EDGE, EDGE); else nudge -= k; b.o = clamp(b.o + k, -EDGE, EDGE); if (b.vo * k < 0) b.vo = 0; if (i && a.vo * k > 0) a.vo = 0; }
+    let nudge = 0; for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], ds = b.s - a.s, d = b.o - a.o, w = .56 - Math.abs(d); if (w <= 0 || Math.abs(ds) >= BIKE.L * 2.1) continue; const n = Math.sign(d) || (i % 2 ? 1 : -1), k = n * Math.min(w / 2, 5 * dt); if (i) a.o = clamp(a.o - k, -EDGE, EDGE); else nudge -= n * Math.min(w / 2, 1.2 * dt); /* the player gives way less than they do */ b.o = clamp(b.o + k, -EDGE, EDGE); if (b.vo * k < 0) b.vo = 0; if (i && a.vo * k > 0) a.vo = 0; }
     return nudge;
   }
   /** Everybody in order: those who have finished by their time, the rest by where they are. */

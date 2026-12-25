@@ -16,6 +16,8 @@
 | `ride.js` | The rules applied to the player's bike |
 | `racers.js` | The road bikes, the rivals and the player in race kit |
 | `models.js` | Replaces `src/models/index.js`: London vehicles repainted for Mumbai, and the people on the wall |
+| `storm.js` | Monsoon: where the puddles are, and when a wave crosses the road. No drawing |
+| `rush.js`, `signs.js` | Streaks while boosting; made-up shop signs |
 | `sea.js` | The bay: swell, foam, waves breaking on the wall, lights on the water, boats, gulls |
 | `town.js`, `green.js` | Road, tetrapods, houses (`KINDS`), lamps, skyline; palms and hedge |
 | `landmarks.js` | The tower at the start, stadium, gymkhanas, flyover, Chowpatty |
@@ -33,3 +35,9 @@ From behind, the player is the model in `racers.js` on drop bars. Through the ri
 Two places are moved so that a rider can see them: the tower stands about 100 m up the road from its real spot, and there is a gap in the houses in front of the stadium.
 
 Nobody has to stop at a red light. Going through while people or a turning car are in the way, and touching nobody, pays boost and points (`dare` in `rules.js`); the rivals run the same risk.
+
+Three rides share the road: `MODES` in `main.js` sets the light, how many cars there are, how fast they go and how hard the rivals ride. Best results are kept for each.
+
+A pass is judged by the real width of the bike: any gap scores, brushing a side costs 7% of the speed, riding into the back of something is a crash. `marine:test race` checks this.
+
+Shared London file changed for the blur at the edges: `src/light/finish.js` (`rush`, 0 unless set).

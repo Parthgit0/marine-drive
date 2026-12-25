@@ -1,0 +1,14 @@
+// Shop signs along the houses. Every name is made up; one picture holds them all.
+import * as THREE from 'three'; import { U } from '../data.js';
+const NAMES = [['SEA BREEZE CAFE', '#7a1f1a', '#ffe9c2'], ['JUICE CENTRE', '#e2851a', '#2a1505'], ['चाय · CHAI', '#23452f', '#f6e7b8'], ['MEDICAL STORE', '#f2f2ea', '#c01f22'], ['BOOK DEPOT', '#1f3f6b', '#f4e9c8'], ['KULFI & FALOODA', '#b83a6a', '#fff2dc'], ['LAUNDRY', '#eef0ec', '#1c4d7c'], ['SWEET MART', '#d8a019', '#5a1410'], ['STUDY POINT', '#33363b', '#f2f2f2'], ['BAY VIEW LODGE', '#0f4f52', '#f0e2b4'], ['TAILORS', '#4a2a52', '#f5dfb5'], ['पान · PAAN', '#c8372d', '#ffeec8'], ['OPTICIANS', '#e9e6dc', '#20242a'], ['PHOTO STUDIO', '#18191c', '#ffd23f'], ['BAKERY', '#8a5a2b', '#fff1d6'], ['CYCLE WORKS', '#155a86', '#ffffff']];
+let mat = null; function material() { if (mat) return mat; const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d'); NAMES.forEach(([t, a, b], i) => { const x = (i % 2) * 512, y = Math.floor(i / 2) * 128; g.fillStyle = a; g.fillRect(x, y, 512, 128); g.strokeStyle = b; g.globalAlpha = .55; g.lineWidth = 5; g.strokeRect(x + 10, y + 10, 492, 108); g.globalAlpha = 1; g.fillStyle = b; g.font = "800 66px 'Avenir Next Condensed', 'Arial Narrow', 'Kohinoor Devanagari', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + 256, y + 68, 456); }); const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8;
+  mat = new THREE.MeshStandardMaterial({ map: m, roughness: .6, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: m, emissiveIntensity: 0 }); mat.onBeforeRender = () => { mat.emissiveIntensity = .05 + U.uNight.value * 1.5 + U.uWet.value * .35; }; return mat; }
+export class Signs {
+  constructor() { this.P = []; this.T = []; }
+  put(a, b, c, d, i) { const u = (i % 2) / 2, v = 1 - (Math.floor(i / 2) + 1) / 8, q = [[u, v], [u + .5, v], [u + .5, v + .125], [u, v + .125]]; for (const k of [0, 1, 2, 0, 2, 3]) { this.P.push(...[a, b, c, d][k]); this.T.push(...q[k]); } }
+  /** Flat over a shop. */
+  board(M, x0, x1, y0, y1, z, i) { const at = (x, y) => { const v = M(x, z); return [v[0], y, v[1]]; }; this.put(at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1), i); }
+  /** Standing out from the wall, its lettering turned on end, to be read from the road. */
+  blade(M, x, y0, y1, z, i) { const at = (q, y) => { const v = M(x, z + q); return [v[0], y, v[1]]; }; this.put(at(.1, y0), at(.1, y1), at(.85, y1), at(.85, y0), i); }
+  mesh() { if (!this.P.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.T, 2)); g.computeVertexNormals(); return new THREE.Mesh(g, material()); }
+}

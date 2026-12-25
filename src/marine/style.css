@@ -16,3 +16,5 @@
 @media (max-width: 700px) { .race b { font-size: 28px } .race .time { font-size: 18px } .gap { font-size: 13px } }
 .way s { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; background: #ffffffb0 }
 .pop.dare b { color: #7dffb0 }
+.rides { display: flex; gap: 8px; margin: 14px 0 8px } .rides button { background: #14202ab8; padding: 9px 18px; border-radius: 9px; font-weight: 600; text-shadow: none } .rides button:hover { background: #14202a } .rides button[aria-checked=true] { background: #fff; color: #16222c }
+.about-ride { min-height: 24px; font-size: 16px; margin-bottom: 4px } .pop.brush b { font-size: 30px; color: #ffd9a0 } .pop.soak b { color: #a9dcff }

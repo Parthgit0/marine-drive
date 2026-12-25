@@ -27,7 +27,7 @@ export class Game extends Rules {
   reset() { super.reset(); this.end = null; }
   get v() { return this.b.v; }
   where() { const b = this.b, q = R.locate(b.pos.x, b.pos.z, {}); this.road = { ...q, yaw: Math.atan2(q.dx, -q.dz) }; this.s = q.s; this.o = q.o; }
-  update(dt, live, riders) { this.where(); const h = this.r.hit; this.r.hit = null; this.b.v = this.after(dt, this.s, this.o, this.b.v, h, live, riders); }
+  update(dt, live, riders) { this.where(); const h = this.r.hit; this.r.hit = null; this.b.v = this.after(dt, this.s, this.o, this.b.v, h, live, riders); if (this.sweep) this.shove(this.sweep * dt); }
   /** An elbow from another rider. */
   shove(d) { const q = this.road, p = this.b.pos; p.x += -q.dz * d; p.z += q.dx * d; }
 }
