@@ -41,3 +41,7 @@ Three rides share the road: `MODES` in `main.js` sets the light, how many cars t
 A pass is judged by the real width of the bike: any gap scores, brushing a side costs 7% of the speed, riding into the back of something is a crash. `marine:test race` checks this.
 
 Shared London file changed for the blur at the edges: `src/light/finish.js` (`rush`, 0 unless set).
+
+The menu offers a race or a free ride (`compete` in `main.js`): the same road and traffic, without rivals, clock or records.
+
+P or Esc pauses, and so does leaving the window (`pause` in `main.js`).
