@@ -1,3 +1,25 @@
+# Marine Drive: a ride through Mumbai traffic
+
+**[Play it in your browser](https://parthgit0.github.io/marine-drive/)**
+
+Race four riders 3.3 km along the bay from Nariman Point to Chowpatty, or ride alone. Pass traffic closely to fill your boost, hold `Shift` to use it. At sunset, at night, or in the monsoon with waves coming over the wall.
+
+`W` pedals, `Shift` boosts, `A` and `D` steer, `S` brakes, `P` pauses, `R` restarts, `V` changes the view.
+
+```bash
+npm install
+npm run marine          # play at http://localhost:5201/marine.html
+npm run marine:build    # the finished site, in dist-marine/
+```
+
+How it works: [docs/MARINE.md](docs/MARINE.md).
+
+This is a fork of [Boris Bikes](https://github.com/terminum-labs/boris-bikes) by its contributors (MIT), whose rider, light, sound, plants and vehicles it uses. The line of the road and the outlines of the landmarks are © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The old taxi is made from “British Compact ’67 - Low poly model” by Daniel Zhabotinsky, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). All credits are in [`src/marine/credits.js`](src/marine/credits.js) and in the game. It is an independent project, not connected with anyone named on the way.
+
+The original game is still here too:
+
+---
+
 # Boris Bikes: a ride through London
 
 A 3D cycling game set in central London, in the browser. Take a hire bike from one of 303 real docking stations and ride from Chelsea to the Tower.
